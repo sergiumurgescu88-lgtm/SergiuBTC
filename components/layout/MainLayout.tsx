@@ -1,6 +1,6 @@
 'use client';
 
-import { Component, Suspense, lazy, useCallback, useState, type ErrorInfo, type ReactNode } from 'react';
+import { Component, Suspense, lazy, useCallback, useEffect, useState, type ErrorInfo, type ReactNode } from 'react';
 import { AlertTriangle, RefreshCw } from 'lucide-react';
 import { Sidebar } from '@/components/layout/Sidebar';
 import { TopBar } from '@/components/layout/TopBar';
@@ -113,13 +113,28 @@ export function MainLayout({
   const account = useAccountSummary();
 
   const activeRoute = routeOverride ?? storeRoute;
+
+  const stripQueryStringIfNeeded = useCallback((route: NavRoute) => {
+    if (typeof window === 'undefined' || !window.location.search) return;
+    if (window.location.pathname.startsWith('/livestream/overlay')) return;
+    if (route === 'forgot-password' || route === 'checkout') return;
+    const params = new URLSearchParams(window.location.search);
+    if (params.get('obs') === '1') return;
+    window.history.replaceState(null, '', window.location.pathname);
+  }, []);
+
+  useEffect(() => {
+    stripQueryStringIfNeeded(activeRoute);
+  }, [activeRoute, stripQueryStringIfNeeded]);
+
   const handleNavigate = useCallback(
     (nextRoute: NavRoute) => {
       setSignedOutBanner(false);
+      stripQueryStringIfNeeded(nextRoute);
       setStoreRoute(nextRoute);
       onRouteChange?.(nextRoute);
     },
-    [setStoreRoute, onRouteChange]
+    [setStoreRoute, onRouteChange, stripQueryStringIfNeeded]
   );
 
   const handleToggleCollapse = useCallback(() => {

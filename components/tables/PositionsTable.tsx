@@ -89,7 +89,6 @@ export function PositionsTable() {
     initialSortKey: 'openedAt',
     initialSortDirection: 'desc',
     initialPageSize: 10,
-    persistKey: 'pos',
     searchPredicate: (row, query) =>
       row.id.toLowerCase().includes(query) ||
       row.symbol.toLowerCase().includes(query) ||
