@@ -66,6 +66,7 @@ const ROUTE_LABELS: Record<NavRoute, string> = {
   'risk-analysis': 'Risk & Monte Carlo',
   backtest: 'Backtest Simulator',
   insights: 'AI Daily Insights',
+  'ml-signals': 'ML Signals (Qlib)',
   calendar: 'Macro Calendar',
   livestream: 'Live Stream',
   'livestream-schedule': 'Stream Schedule',

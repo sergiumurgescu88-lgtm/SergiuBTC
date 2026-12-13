@@ -1,6 +1,6 @@
 'use client';
 
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import {
   Area,
   CartesianGrid,
@@ -13,9 +13,9 @@ import {
 } from 'recharts';
 import { Play, Sliders, Split } from 'lucide-react';
 import {
-  runBacktest,
-  runParameterGridSearch,
-  runWalkForwardAnalysis,
+  runBacktestReal,
+  runParameterGridSearchReal,
+  runWalkForwardAnalysisReal,
   type BacktestStrategy,
   type GridSearchResultRow,
   type WalkForwardFold,
@@ -63,11 +63,16 @@ export function BacktestView() {
   const [riskPerTradePct, setRiskPerTradePct] = useState(1.0);
   const [stopLossPips, setStopLossPips] = useState(1500);
   const [takeProfitPips, setTakeProfitPips] = useState(3000);
+  const [slippagePips, setSlippagePips] = useState(5);
+  const [commissionPct, setCommissionPct] = useState(0.05);
   const [fastPeriod, setFastPeriod] = useState(14);
   const [slowPeriod, setSlowPeriod] = useState(42);
   const [activeTab, setActiveTab] = useState<OptTab>('trades');
   const [gridRows, setGridRows] = useState<GridSearchResultRow[]>([]);
   const [wfFolds, setWfFolds] = useState<WalkForwardFold[]>([]);
+  const [isLoading, setIsLoading] = useState(false);
+  const [result, setResult] = useState<any>(null);
+  const [error, setError] = useState<string | null>(null);
 
   const inputPayload = useMemo(
     () => ({
@@ -82,6 +87,8 @@ export function BacktestView() {
       takeProfitPips,
       fastPeriod,
       slowPeriod,
+      slippagePips,
+      commissionPct,
     }),
     [
       symbol,
@@ -95,19 +102,59 @@ export function BacktestView() {
       takeProfitPips,
       fastPeriod,
       slowPeriod,
+      slippagePips,
+      commissionPct,
     ]
   );
 
-  const result = useMemo(() => runBacktest(inputPayload), [inputPayload]);
+  useEffect(() => {
+    let cancelled = false;
+    setIsLoading(true);
+    setError(null);
+    runBacktestReal(inputPayload)
+      .then((res) => {
+        if (!cancelled) {
+          setResult(res);
+          setIsLoading(false);
+        }
+      })
+      .catch((err) => {
+        if (!cancelled) {
+          setError(err.message || 'Backtest failed');
+          setIsLoading(false);
+        }
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [inputPayload]);
 
-  const handleGridSearch = () => {
-    setGridRows(runParameterGridSearch(inputPayload));
-    setActiveTab('grid-search');
+  const handleGridSearch = async () => {
+    setIsLoading(true);
+    setError(null);
+    try {
+      const rows = await runParameterGridSearchReal(inputPayload);
+      setGridRows(rows);
+      setActiveTab('grid-search');
+    } catch (err: any) {
+      setError(err.message || 'Grid search failed');
+    } finally {
+      setIsLoading(false);
+    }
   };
 
-  const handleWalkForward = () => {
-    setWfFolds(runWalkForwardAnalysis(inputPayload));
-    setActiveTab('walk-forward');
+  const handleWalkForward = async () => {
+    setIsLoading(true);
+    setError(null);
+    try {
+      const folds = await runWalkForwardAnalysisReal(inputPayload);
+      setWfFolds(folds);
+      setActiveTab('walk-forward');
+    } catch (err: any) {
+      setError(err.message || 'Walk-forward analysis failed');
+    } finally {
+      setIsLoading(false);
+    }
   };
 
   const applyBestRow = (row: GridSearchResultRow) => {
@@ -121,6 +168,19 @@ export function BacktestView() {
   const gridColor = isDark ? 'rgba(255,255,255,0.06)' : 'rgba(15,23,42,0.08)';
   const axisColor = isDark ? '#94A3B8' : '#475569';
   const activeRule = STRATEGIES.find((s) => s.id === strategy);
+
+  if (!result) {
+    return (
+      <div className="flex items-center justify-center p-12">
+        <div className="text-center">
+          <div className="mx-auto h-8 w-8 animate-pulse rounded-full bg-[#F7931A]/20"></div>
+          <p className="mt-3 text-sm text-slate-500 dark:text-slate-400">
+            Loading backtest data...
+          </p>
+        </div>
+      </div>
+    );
+  }
 
   return (
     <div className="space-y-6">

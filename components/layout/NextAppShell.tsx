@@ -19,6 +19,7 @@ const PATH_TO_ROUTE: Record<string, NavRoute> = {
   '/risk-analysis': 'risk-analysis',
   '/backtest': 'backtest',
   '/insights': 'insights',
+  '/ml-signals': 'ml-signals',
   '/calendar': 'calendar',
   '/livestream': 'livestream',
   '/livestream/schedule': 'livestream-schedule',

@@ -5,6 +5,7 @@ import { AnimatePresence, motion } from 'framer-motion';
 import {
   BarChart3,
   Bot,
+  Brain,
   BrainCircuit,
   ChevronLeft,
   ChevronRight,
@@ -58,6 +59,7 @@ const NAV_ITEMS: Array<{
   { id: 'risk-analysis', label: 'Risk Lab', icon: Scale },
   { id: 'backtest', label: 'Backtester', icon: History },
   { id: 'insights', label: 'AI Insights', icon: Sparkles },
+  { id: 'ml-signals', label: 'ML Signals', icon: Brain },
   { id: 'livestream', label: 'Live Stream', icon: Radio },
   { id: 'chat', label: 'Trading Chat', icon: Bot },
   { id: 'pricing', label: 'Plans & Billing', icon: CreditCard },

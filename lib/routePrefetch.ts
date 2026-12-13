@@ -55,6 +55,7 @@ export const ROUTE_CHUNK_PRELOADERS: Partial<Record<NavRoute, Array<() => Promis
   'risk-analysis': [() => import('@/components/analysis/RiskAnalysisView')],
   backtest: [() => import('@/components/analysis/BacktestView')],
   insights: [() => import('@/components/analysis/InsightsDashboardView')],
+  'ml-signals': [() => import('@/components/analysis/MLSignalsView')],
   calendar: [() => import('@/components/dashboard/MacroCalendarPanel')],
   livestream: [() => import('@/components/dashboard/LivestreamPanel')],
   'livestream-schedule': [

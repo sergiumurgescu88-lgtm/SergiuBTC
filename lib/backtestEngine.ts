@@ -1,3 +1,4 @@
+import { fetchEodhdCandles, eodhdCandlesToCandlePoint } from './eodhdBacktest.ts';
 import { calculateEMA, calculateRSI } from '@/lib/indicators';
 import { INITIAL_SPOT_MID } from '@/lib/market-engine';
 import type { CandlePoint, Timeframe } from '@/types/trading';
@@ -20,6 +21,8 @@ export interface BacktestInput {
   takeProfitPips?: number;
   fastPeriod?: number;
   slowPeriod?: number;
+  slippagePips?: number;
+  commissionPct?: number;
 }
 
 export interface BacktestTrade {
@@ -284,12 +287,29 @@ function executeOnCandles(
       }
 
       if (exitPrice !== null) {
+        // Apply slippage (adverse price movement at entry and exit)
+        const slippagePips = input.slippagePips ?? 0;
+        const slippagePrice = slippagePips * cfg.pipValuePrice;
+        const entryWithSlippage =
+          activeTrade.side === 'BUY'
+            ? activeTrade.entryPrice + slippagePrice
+            : activeTrade.entryPrice - slippagePrice;
+        const exitWithSlippage =
+          activeTrade.side === 'BUY'
+            ? exitPrice - slippagePrice
+            : exitPrice + slippagePrice;
+
         const diff =
           activeTrade.side === 'BUY'
-            ? exitPrice - activeTrade.entryPrice
-            : activeTrade.entryPrice - exitPrice;
+            ? exitWithSlippage - entryWithSlippage
+            : entryWithSlippage - exitWithSlippage;
         const gross = diff * activeTrade.lots * cfg.contractPerLot;
-        const commission = activeTrade.lots * 7;
+
+        // Commission as percentage of notional (realistic broker model)
+        const commissionPct = input.commissionPct ?? 0;
+        const notional = Math.abs(entryWithSlippage) * activeTrade.lots * cfg.contractPerLot;
+        const commission = notional * (commissionPct / 100);
+
         const pnlUsd = Number((gross - commission).toFixed(2));
         const rMultiple = Number((pnlUsd / Math.max(1, activeTrade.riskUsd)).toFixed(2));
 
@@ -353,9 +373,17 @@ function executeOnCandles(
         const takeProfit =
           signalSide === 'BUY' ? entryPrice + tpDist : entryPrice - tpDist;
 
+        // Apply slippage at entry
+        const entrySlippagePips = input.slippagePips ?? 0;
+        const entrySlippagePrice = entrySlippagePips * cfg.pipValuePrice;
+        const entryWithSlippage =
+          signalSide === 'BUY'
+            ? entryPrice + entrySlippagePrice
+            : entryPrice - entrySlippagePrice;
+
         activeTrade = {
           side: signalSide,
-          entryPrice,
+          entryPrice: entryWithSlippage,
           entryTime: bar.time,
           stopLoss,
           takeProfit,
@@ -739,4 +767,94 @@ export function runMonteCarloSimulation(
       { label: `Target Profit (${riskRewardRatio}R)`, amountUsd: potentialRewardUsd, kind: 'reward' },
     ],
   };
+}
+
+
+// ─── Async Backtest with Real EODHD Data ───────────────────────────────────
+export async function runBacktestReal(input: BacktestInput): Promise<BacktestResult> {
+  const candles = await fetchEodhdCandles(input.symbol, input.startDate, input.endDate);
+  if (candles.length === 0) {
+    throw new Error(`No EODHD data available for ${input.symbol} from ${input.startDate} to ${input.endDate}`);
+  }
+  const candlePoints = eodhdCandlesToCandlePoint(candles);
+  return executeOnCandles(candlePoints, input);
+}
+
+export async function runParameterGridSearchReal(
+  input: BacktestInput
+): Promise<GridSearchResultRow[]> {
+  const candles = await fetchEodhdCandles(input.symbol, input.startDate, input.endDate);
+  if (candles.length === 0) {
+    throw new Error(`No EODHD data available for ${input.symbol}`);
+  }
+  const candlePoints = eodhdCandlesToCandlePoint(candles);
+  
+  const results: GridSearchResultRow[] = [];
+  const fastPeriods = [10, 14, 20, 30];
+  const slowPeriods = [30, 42, 50, 100];
+  const stopLossPipsList = [1000, 1500, 2000];
+  const takeProfitPipsList = [2000, 3000, 4000];
+
+  for (const fastPeriod of fastPeriods) {
+    for (const slowPeriod of slowPeriods) {
+      for (const stopLossPips of stopLossPipsList) {
+        for (const takeProfitPips of takeProfitPipsList) {
+          const res = executeOnCandles(candlePoints, {
+            ...input,
+            fastPeriod,
+            slowPeriod,
+            stopLossPips,
+            takeProfitPips,
+          });
+          results.push({
+            fastPeriod,
+            slowPeriod,
+            stopLossPips,
+            takeProfitPips,
+            totalTrades: res.trades.length,
+            winningTrades: res.trades.filter((t) => t.pnl > 0).length,
+            netProfit: res.netProfit,
+            maxDrawdown: res.maxDrawdown,
+            sharpeRatio: res.sharpeRatio,
+            winRate: res.winRate,
+          });
+        }
+      }
+    }
+  }
+
+  return results.sort((a, b) => b.sharpeRatio - a.sharpeRatio);
+}
+
+export async function runWalkForwardAnalysisReal(
+  input: BacktestInput
+): Promise<WalkForwardFold[]> {
+  const candles = await fetchEodhdCandles(input.symbol, input.startDate, input.endDate);
+  if (candles.length === 0) {
+    throw new Error(`No EODHD data available for ${input.symbol}`);
+  }
+  const candlePoints = eodhdCandlesToCandlePoint(candles);
+  
+  const foldSize = Math.floor(candlePoints.length / 5);
+  const folds: WalkForwardFold[] = [];
+
+  for (let i = 0; i < 5; i++) {
+    const inSample = candlePoints.slice(i * foldSize, (i + 3) * foldSize);
+    const outSample = candlePoints.slice((i + 3) * foldSize, (i + 5) * foldSize);
+    
+    if (inSample.length < 50 || outSample.length < 20) continue;
+
+    const isRes = executeOnCandles(inSample, input);
+    const oosRes = executeOnCandles(outSample, input);
+
+    folds.push({
+      fold: i + 1,
+      inSampleProfit: isRes.netProfit,
+      outOfSampleProfit: oosRes.netProfit,
+      inSampleTrades: isRes.trades.length,
+      outOfSampleTrades: oosRes.trades.length,
+    });
+  }
+
+  return folds;
 }

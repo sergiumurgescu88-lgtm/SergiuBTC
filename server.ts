@@ -189,6 +189,8 @@ import { publishRecordingVodToYouTube } from './lib/streamRecording.ts';
 import type { SubscriptionTier } from './types/index.ts';
 import type { Timeframe } from './types/trading.ts';
 import { ctraderManager } from './lib/ctrader.ts';
+import { fetchEconomicCalendar, fetchCompanyNews, getFinnhubStatus } from './lib/finnhub.ts';
+import { fetchHistoricalData, fetchTechnicalIndicators, getEodhdStatus } from './lib/eodhd.ts';
 import { generateHistoricalCandles } from './lib/market-engine.ts';
 import { compressionMiddleware } from './lib/compressionMiddleware.ts';
 
@@ -2717,6 +2719,180 @@ app.get('/api/telemetry/vitals', (_req, res) => {
  * Vite Middleware (Dev) or Static Assets (Prod) + WebSocket Server on Port 3000
  * ========================================================================== */
 
+
+// ─── Finnhub API Endpoints ─────────────────────────────────────────────
+app.get('/api/finnhub/status', (_req, res) => {
+  res.json(getFinnhubStatus());
+});
+
+app.get('/api/finnhub/calendar', async (req, res) => {
+  try {
+    const from = (req.query.from as string) || new Date().toISOString().split('T')[0];
+    const to = (req.query.to as string) || from;
+    const importance = Number(req.query.importance) || 3;
+    const events = await fetchEconomicCalendar(from, to, importance);
+    res.json({ events, count: events.length });
+  } catch (err: any) {
+    res.status(500).json({ error: err.message });
+  }
+});
+
+app.get('/api/finnhub/company-news', async (req, res) => {
+  try {
+    const symbol = (req.query.symbol as string) || 'AAPL';
+    const from = (req.query.from as string) || new Date(Date.now() - 7 * 86400000).toISOString().split('T')[0];
+    const to = (req.query.to as string) || new Date().toISOString().split('T')[0];
+    const limit = Number(req.query.limit) || 10;
+    const news = await fetchCompanyNews(symbol, from, to, limit);
+    res.json({ news, count: news.length });
+  } catch (err: any) {
+    res.status(500).json({ error: err.message });
+  }
+});
+
+// ─── EODHD API Endpoints ───────────────────────────────────────────────
+app.get('/api/eodhd/status', (_req, res) => {
+  res.json(getEodhdStatus());
+});
+
+app.get('/api/eodhd/historical', async (req, res) => {
+  try {
+    const symbol = (req.query.symbol as string) || 'BTCUSD';
+    const from = (req.query.from as string) || '2024-01-01';
+    const to = (req.query.to as string) || new Date().toISOString().split('T')[0];
+    const period = (req.query.period as string) || 'd';
+    const data = await fetchHistoricalData(symbol, from, to, period);
+    res.json({ candles: data, count: data.length });
+  } catch (err: any) {
+    res.status(500).json({ error: err.message });
+  }
+});
+
+app.get('/api/eodhd/indicators', async (req, res) => {
+  try {
+    const symbol = (req.query.symbol as string) || 'BTCUSD';
+    const fn = (req.query.function as string) || 'rsi';
+    const period = Number(req.query.period) || 14;
+    const data = await fetchTechnicalIndicators(symbol, fn, period);
+    res.json({ indicator: fn, data, count: data.length });
+  } catch (err: any) {
+    res.status(500).json({ error: err.message });
+  }
+});
+
+
+// ─── Macro Events Endpoint (EODHD News API) ────────────────────────────────
+app.get('/api/macro/events', async (req, res) => {
+  try {
+    const pair = (req.query.pair as string) || 'BTCUSD';
+    const daysBack = Number(req.query.days) || 14;
+    const from = new Date(Date.now() - daysBack * 86400000).toISOString().split('T')[0];
+    const to = new Date(Date.now() + 7 * 86400000).toISOString().split('T')[0];
+    
+    const EODHD_API_KEY = process.env['EODHD_API_KEY'] || '';
+    if (!EODHD_API_KEY) {
+      res.status(500).json({ error: 'EODHD API key not configured' });
+      return;
+    }
+
+    const symbolMap: Record<string, string> = {
+      BTCUSD: 'BTC-USD.CC',
+      XAUUSD: 'XAUUSD.FOREX',
+      ETHUSD: 'ETH-USD.CC',
+    };
+    const mapped = symbolMap[pair.toUpperCase()] || pair;
+    
+    const url = `https://eodhd.com/api/news?s=${mapped}&api_token=${EODHD_API_KEY}&fmt=json&from=${from}&to=${to}&limit=50`;
+    const resp = await fetch(url);
+    const news = await resp.json();
+    const impactKeywords = {
+      high: ['fed', 'cpi', 'fomc', 'rate decision', 'jobs report', 'gdp', 'inflation', 'bitcoin etf', 'sec', 'halving'],
+      medium: ['earnings', 'retail sales', 'pmi', 'trade balance', 'consumer confidence'],
+    };
+    const bullishKeywords = ['surge', 'rally', 'breakout', 'adoption', 'approval', 'etf', 'institutional', 'record high', 'bullish'];
+    const bearishKeywords = ['crash', 'ban', 'hack', 'fraud', 'lawsuit', 'bearish', 'collapse', 'warning'];
+
+    const events = news.map((n: any, i: number) => {
+      const titleLower = (n.title || '').toLowerCase();
+      const contentLower = (n.content || '').toLowerCase();
+      const combined = titleLower + ' ' + contentLower;
+      
+      let impact = 'Low';
+      for (const kw of impactKeywords.high) { if (combined.includes(kw)) { impact = 'High'; break; } }
+      if (impact === 'Low') for (const kw of impactKeywords.medium) { if (combined.includes(kw)) { impact = 'Medium'; break; } }
+      
+      let btcBias = 'Neutral';
+      let bullScore = 0, bearScore = 0;
+      for (const kw of bullishKeywords) { if (combined.includes(kw)) bullScore++; }
+      for (const kw of bearishKeywords) { if (combined.includes(kw)) bearScore++; }
+      if (bullScore > bearScore) btcBias = 'Bullish';
+      else if (bearScore > bullScore) btcBias = 'Bearish';
+      
+      return {
+        id: `news-${i}`,
+        time: n.date ? new Date(n.date).toLocaleDateString('en-US', { month: 'short', day: 'numeric' }) : '',
+        currency: 'USD',
+        title: n.title || 'Unknown Event',
+        impact,
+        forecast: '',
+        previous: '',
+        btcBias,
+        link: n.link || '',
+      };
+    });
+
+    res.json(events);
+  } catch (err: any) {
+    console.error('[Macro Events] Error:', err.message);
+    res.status(500).json({ error: err.message });
+  }
+});
+
+
+// ─── Qlib ML Proxy Endpoints (port 3007) ───────────────────────────────────
+app.get('/api/qlib/health', async (_req, res) => {
+  try {
+    const resp = await fetch('http://localhost:3007/health');
+    const data = await resp.json();
+    res.json(data);
+  } catch (err: any) {
+    res.status(502).json({ error: 'Qlib service unavailable', detail: err.message });
+  }
+});
+
+app.get('/api/qlib/features', async (req, res) => {
+  try {
+    const symbol = (req.query.symbol as string) || 'BTCUSD';
+    const resp = await fetch(`http://localhost:3007/features?symbol=${encodeURIComponent(symbol)}`);
+    const data = await resp.json();
+    res.json(data);
+  } catch (err: any) {
+    res.status(502).json({ error: 'Qlib features failed', detail: err.message });
+  }
+});
+
+app.get('/api/qlib/predict', async (req, res) => {
+  try {
+    const symbol = (req.query.symbol as string) || 'BTCUSD';
+    const resp = await fetch(`http://localhost:3007/predict?symbol=${encodeURIComponent(symbol)}`);
+    const data = await resp.json();
+    res.json(data);
+  } catch (err: any) {
+    res.status(502).json({ error: 'Qlib predict failed', detail: err.message });
+  }
+});
+
+app.get('/api/qlib/backtest-ml', async (req, res) => {
+  try {
+    const symbol = (req.query.symbol as string) || 'BTCUSD';
+    const resp = await fetch(`http://localhost:3007/backtest-ml?symbol=${encodeURIComponent(symbol)}`);
+    const data = await resp.json();
+    res.json(data);
+  } catch (err: any) {
+    res.status(502).json({ error: 'Qlib backtest-ml failed', detail: err.message });
+  }
+});
+
 async function startServer() {
   const port = Number(process.env['PORT'] || 3000);
   ctraderManager.initFromEnv();
@@ -2744,21 +2920,21 @@ async function startServer() {
     const rawUrl = request.url || '/';
     const pathname = rawUrl.split('?')[0];
 
-    if (pathname === '/ws/copy-trading') {
+    if (pathname.startsWith('/ws/copy-trading')) {
       copyWss.handleUpgrade(request, socket, head, (ws) => {
         copyWss.emit('connection', ws, request);
       });
       return;
     }
 
-    if (pathname === '/ws/livestream') {
+    if (pathname.startsWith('/ws/livestream')) {
       livestreamWss.handleUpgrade(request, socket, head, (ws) => {
         livestreamWss.emit('connection', ws, request);
       });
       return;
     }
 
-    if (pathname === '/ws/market') {
+    if (pathname.startsWith('/ws/market')) {
       marketWss.handleUpgrade(request, socket, head, (ws) => {
         marketWss.emit('connection', ws, request);
       });

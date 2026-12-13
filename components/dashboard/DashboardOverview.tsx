@@ -176,6 +176,10 @@ const InsightsDashboardView = lazyNamed(
   () => import('@/components/analysis/InsightsDashboardView'),
   'InsightsDashboardView'
 );
+const MLSignalsView = lazyNamed(
+  () => import('@/components/analysis/MLSignalsView'),
+  'MLSignalsView'
+);
 
 const ExpertTradersDirectoryView = lazyNamed<{
   onViewProfile: (traderId: string) => void;
@@ -659,6 +663,12 @@ export function DashboardOverview({ routeOverride }: DashboardOverviewProps) {
       {activeRoute === 'insights' && (
         <Suspense fallback={<PanelSkeleton height={520} />}>
           <InsightsDashboardView />
+        </Suspense>
+      )}
+
+      {activeRoute === 'ml-signals' && (
+        <Suspense fallback={<PanelSkeleton height={520} />}>
+          <MLSignalsView />
         </Suspense>
       )}
 

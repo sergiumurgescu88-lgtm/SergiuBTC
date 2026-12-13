@@ -9,16 +9,11 @@ export default defineConfig(() => {
     plugins: [
       react(),
       tailwindcss(),
-      // Copies src/assets into dist/ so root-relative URLs like
-      // "/src/assets/images/..." (e.g. generate_image output) still resolve
-      // in production builds. Do not remove.
       {
         name: 'copy-unbundled-src-assets',
         apply: 'build',
         closeBundle(error?: Error): void {
-          if (error) {
-            return;
-          }
+          if (error) return;
           const distDir = path.resolve(__dirname, 'dist');
           const srcAssets = path.resolve(__dirname, 'src/assets');
           const distAssets = path.resolve(distDir, 'src/assets');
@@ -42,41 +37,21 @@ export default defineConfig(() => {
           manualChunks(id: string) {
             if (!id.includes('node_modules')) return undefined;
             if (id.includes('lightweight-charts')) return 'vendor-tv-charts';
-            if (id.includes('recharts') || id.includes('d3-')) {
-              return 'vendor-recharts';
-            }
-            if (id.includes('framer-motion') || id.includes('/motion/')) {
-              return 'vendor-motion';
-            }
+            if (id.includes('recharts') || id.includes('d3-')) return 'vendor-recharts';
+            if (id.includes('framer-motion') || id.includes('/motion/')) return 'vendor-motion';
             if (id.includes('lucide-react')) return 'vendor-icons';
             if (id.includes('@radix-ui')) return 'vendor-radix';
-            if (
-              id.includes('@tanstack/react-query') ||
-              id.includes('socket.io-client') ||
-              id.includes('axios')
-            ) {
-              return 'vendor-network';
-            }
-            if (
-              id.includes('react-dom') ||
-              id.includes('/react/') ||
-              id.includes('scheduler')
-            ) {
-              return 'vendor-react';
-            }
-            if (id.includes('date-fns') || id.includes('zod')) {
-              return 'vendor-utils';
-            }
+            if (id.includes('@tanstack/react-query') || id.includes('socket.io-client') || id.includes('axios')) return 'vendor-network';
+            if (id.includes('react-dom') || id.includes('/react/') || id.includes('scheduler')) return 'vendor-react';
+            if (id.includes('date-fns') || id.includes('zod')) return 'vendor-utils';
             return undefined;
           },
         },
       },
     },
     server: {
-      // HMR is disabled in AI Studio via DISABLE_HMR env var.
-      // Do not modify—file watching is disabled to prevent flickering during agent edits.
+      allowedHosts: true,
       hmr: process.env.DISABLE_HMR !== 'true',
-      // Disable file watching when DISABLE_HMR is true to save CPU during agent edits.
       watch: process.env.DISABLE_HMR === 'true' ? null : {},
     },
   };

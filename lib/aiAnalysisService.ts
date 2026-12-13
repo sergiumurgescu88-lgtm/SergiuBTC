@@ -9,7 +9,8 @@ import {
   calculateRSI,
   calculateSMA,
 } from '@/lib/indicators';
-import { MACRO_EVENTS, INITIAL_SPOT_MID } from '@/lib/market-engine';
+import { MACRO_EVENTS } from '@/lib/market-engine';
+import { ctraderManager } from '@/lib/ctrader';
 import { analyzeCalendarEventsBatch, type NewsImpactAnalysis } from '@/lib/newsAnalyzer';
 import { detectChartPatterns, type DetectedPattern } from '@/lib/patternRecognition';
 import { generateTradeSuggestion, type TradeSuggestion } from '@/lib/tradeSuggestions';
@@ -517,7 +518,7 @@ export async function generateDailyInsights(params: {
     systemPrompt:
       'You are PropPayouts BTC Head of Research preparing a daily institutional brief for Sergiu Murgescu: The Prop Firm Nightmare | 96% Funding Rate. Return strict JSON only.',
     userPrompt: [
-      `Prepare today's institutional brief focused on ${symbol} (Spot ~$${INITIAL_SPOT_MID}) and G10 FX.`,
+      `Prepare today's institutional brief focused on ${symbol} (Spot ~$${btcSpot.toFixed(2)}) and G10 FX.`,
       `User account: Balance $${balance}, Equity $${equity}, Open Lots ${totalOpenLots.toFixed(2)}, Recent Win Rate ${recentWinRate}%.`,
       `Scheduled high-impact news: ${MACRO_EVENTS.slice(0, 4).map((e) => `${e.title} @ ${e.time}`).join('; ')}.`,
       'Return JSON:',
@@ -550,7 +551,7 @@ export async function generateDailyInsights(params: {
         : [
             {
               symbol: 'BTCUSD',
-              spot: `$${INITIAL_SPOT_MID.toFixed(2)}`,
+              spot: `$${btcSpot.toFixed(2)}`,
               bias: btcSuggestion.side === 'BUY' ? 'Bullish' : 'Bearish',
               keySupport: `$${btcSuggestion.stopLoss.toFixed(2)}`,
               keyResistance: `$${btcSuggestion.tp2.toFixed(2)}`,

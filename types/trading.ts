@@ -21,6 +21,7 @@ export type NavRoute =
   | 'risk-analysis'
   | 'backtest'
   | 'insights'
+  | 'ml-signals'
   | 'calendar'
   | 'livestream'
   | 'livestream-schedule'
