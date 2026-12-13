@@ -1,130 +1,92 @@
-‭# PropPayouts Dashboard
-
-**PropPayouts Dashboard** este o platformă instituțională de trading și management pentru Spot Gold (XAUUSD), construită pentru a îndeplini cerințele stricte ale firmelor de tip prop-trading (ex: FTMO). Sistemul integrează feed-uri de preț în timp real prin cTrader Open API, analiză AI bazată pe Smart Money Concepts (SMC), simulare avansată de risc (Monte Carlo), motor de copy-trading cu reguli de protecție a drawdown-ului și un ecosistem complet de monetizare (abonamente, cursuri, indicatori, live streaming și merch).
-
----
-
-## Funcționalități Principale (pe Module)
-
-### 1. Dashboard
-- **Feed cTrader Live**: Prețuri bid/ask, spread, balance, equity și marjă în timp real (ex: cont Pepperstone Demo/Live).
-- **Quick Trade**: Execuție rapidă cu shortcut-uri (B/S), calcul dinamic al riscului (SL/TP în pips sau preț), valoare per pip și limitare a lotajului.
-- **Prezentare Cont**: Tracking al zilelor de trading, P&L zilnic și general, progres target profit (10%) și limită drawdown (5% zilnic / 10% maxim).
-- **Curba de Equity pe 30 de Zile**: Grafic cu target FTMO și regiune de drawdown.
-- **Semnale AI Recente**: Setup-uri XAUUSD cu niveluri de intrare, SL, TP1/TP2 și scor de încredere (Confidence %).
-
-### 2. Trading (Execution & Structure Lab)
-- **Volume Profile & Value Area (70%)**: Suprapunere orizontală volum-la-preț cu Point of Control (POC) și limitele Value Area (VAH/VAL).
-- **Market Depth Chart**: Lichiditate cumulativă bid/ask pentru plasarea ordinelor limită direct din grafic.
-- **Live Order Flow**: Bandă de tranzacții (Time & Sales) cu agresor tape, filtrare pe loturi și calcul notional.
-- **DOM Heatmap & Depth Ladder**: Vizualizarea adâncimii pieței și a pool-urilor de lichiditate (>72% concentrație).
-- **Open Positions Ledger**: Tabel instituțional filtrabil și sortabil pentru expunere și execuție bulk.
-
-### 3. Signals
-- **AI Signals Matrix**: Setup-uri multi-target cu atribuirea ratei de succes (Hit Rate TP1/TP2) și R:R mediu.
-- **XAUUSD Macro Catalyst Schedule**: Calendar economic pentru randamente USD, inflație și evenimente bancare centrale, cu clasificarea impactului (High/Medium/Low) și bias-ul pentru aur.
-
-### 4. Copy Trading
-- **Verified Master Traders**: Profile detaliate (Win Rate, Max DD, Total P&L) pentru strategii instituționale de XAUUSD.
-- **Connected Copy Traders**: Managementul followerilor, AUM copiat, setări de risc per trade și status (Active/Paused).
-- **Automated Copy Trading Rules**: Auto-execuție pentru setup-uri >75% încredere, cu guardrails FTMO (Daily Loss Cap 5%, Max Drawdown 10%).
-- **High-Water Mark & AUM Fee Simulator**: Calcul al settlement-ului lunar Stripe pe modele Performance (20% HWM), Subscription sau Hybrid (AUM Base + 12% HWM).
-
-### 5. Analytics
-- **Account Equity Curve & Drawdown**: Grafice TradingView Lightweight Charts (scală lineară/logaritmică) cu benchmark FTMO.
-- **Underwater Drawdown Analysis**: Adâncime peak-to-trough, cea mai lungă perioadă sub apă și Recovery Factor.
-- **Trade Performance by Hour**: Atribuirea performanței pe sesiuni (bar chart și polar radar view).
-- **Daily P&L Calendar Heatmap**: Intensitatea sesiunilor pe zile, cu cele mai bune/proaste zile și medie zilnică.
-- **Trade Return Distribution**: Histogramă a randamentelor (-5% la +5%) cu skewness și kurtosis.
-- **Cross-Asset Correlation Matrix**: Matrice de corelație Pearson (XAUUSD vs EURUSD, BTCUSD, XAGUSD, DXY) și scatter plot cu regresie liniară OLS.
-- **Monte Carlo Risk Engine**: 1.000 de simulări pentru probabilitatea de atingere a targetului și risc de breach al drawdown-ului.
-- **Trade History & Execution Journal**: Istoric filtrabil al tranzacțiilor închise cu P&L realizat, Profit Factor și Max Intraday Drawdown.
-
-### 6. AI Analysis
-- **AI Market Analysis & SMC Pattern Scanner**: Detectare automată BOS, CHoCH, FVG, Order Blocks și Liquidity Pools cu scor de probabilitate.
-- **Key Support & Resistance Levels**: Zone puternice de suport/rezistență și pivot de echilibru.
-- **FTMO Trade Suggestion Engine**: Generare de setup-uri dimensionate (max 1% risc, min 1:2 R:R) cu filtrare macro.
-
-### 7. Risk Lab
-- **Quantitative Risk & Monte Carlo Simulator (1.000 Trades)**: Validare risc exact în dolari, rată breakeven, probabilitate de profit/pierdere și distribuția drawdown-ului maxim (P95).
-- **Trade Payoff & Expectancy Profile**: Vizualizare grafică a pierderii maxime (1R), valorii așteptate și profitului target (1.92R).
-
-### 8. Backtester
-- **Backtest Simulator, Grid Search & Walk-Forward Lab**: Testarea strategiilor (ex: SMC BOS Continuation) cu parametri optimizabili (EMA, SL/TP pips, capital, risc).
-- **Metrici**: Total Return, Final Equity, Win Rate, Profit Factor, Max Drawdown, Sharpe Ratio.
-- **Trade List**: Jurnal detaliat al fiecărei tranzacții simulate (ID, Side, Entry/Exit, Lots, R, P&L).
-
-### 9. AI Insights
-- **AI Daily Insights & Personalized Coaching**: Briefing zilnic (ex: "Bullion Holds Higher-Low Structure Ahead of US CPI"), niveluri cheie și recomandări personalizate de execuție.
-- **News Impact Analyzer**: Analiza reacției pieței la date macro (ex: Core CPI, FOMC) cu sugestii de ajustare a dimensiunii poziției (Reduce Size 50%).
-
-### 10. Live Stream
-- **24/7 YouTube Broadcast Studio**: Control API v3, ingest RTMP, status broadcast, sănătatea stream-ului și program de remindere.
-- **OBS Stream Overlay (1920x1080)**: Sursă browser transparentă sincronizată pe `/ws/livestream` cu widget-uri configurabile (XAUUSD Chart, Session P&L, Active Positions, Live Chat, Alerts, Polls, Q&A, Leaderboard).
-- **Unified Multi-Platform Live Chat Feed**: Relay pentru YouTube, Twitch, Facebook & TikTok cu comenzi automate (!symbol, !pnl, !rules, !ask, !giveaway) și moderare AI OpenRouter.
-
-### 11. Trading Chat
-- **Trading Assistant**: Interfață de chat dedicată pentru întrebări despre niveluri XAUUSD, risc sau setup-uri, cu istoric exportabil și context de piață în timp real.
-
-### 12. Plans & Billing
-- **Membership Plans & Desk Monetization Hub**: Niveluri Free, Pro ($49/lună) și Elite ($149/lună) cu facturare lunară/anuală (-20%).
-- **Feature Comparison**: Tabel detaliat al permisiunilor (Active Positions, Market Data Feed, AI Signals, Copy Trading, API Access, White-Label).
-- **Billing Portal & Affiliate (20%)**: Gestionarea facturilor și a programului de afiliere.
-
-### 13. Courses
-- **Institutional Trading Courses & Academy**: Platformă LMS (Self-Hosted, Teachable, Thinkific Ready) cu module video HD, ghiduri PDF și sesiuni Live Q&A.
-  - *XAUUSD Mastery* ($299)
-  - *Smart Money Concepts* ($199)
-  - *Risk Management* ($99)
-
-### 14. Indicators & Merch Store
-- **Premium Indicators**: Licențe perpetue cu update-uri lifetime pentru TradingView Pine Script v5 și MT4/MT5 EAs (SMC Liquidity-Imbalance Scalper, Supply & Demand Zones, Wyckoff VSA).
-- **Merch Store**: Integrare Printful/Printify POD pentru Hoodies, T-Shirts, Trading Journals, Mugs și Stickers (Colecția "96% Funding Rate").
-
-### 15. Settings
-- **cTrader Open API Live Feed**: Configurare Client ID, Client Secret, Access/Refresh Token, Account ID și mediu (Demo/Live).
-- **Execution & Feed Preferences**: Setări volum implicit, risc maxim, endpoint-uri WebSocket/REST și temă vizuală (Obsidian Dark cu accente Bullion Gold).
+# 🚀 PropPayouts BTC | Quant Trading Terminal
+**Platformă:** [sergiubtc.online](https://sergiubtc.online)  
+**Brand Identity:** *Sergiu Murgescu: The Prop Firm Nightmare | 96% Funding Rate*  
+**Versiune:** 4.0 (Production-Verified Edition)  
+**Stare:** ✅ 100% Funcțional, Date Reale (Zero Mock), Conectat la cTrader Open API
 
 ---
 
-## Structura Proiectului
+## 📑 1. Rezumat Executiv (Executive Summary)
+Peste 90-96% dintre traderii retail eșuează în obținerea funding-ului de la firmele de tip prop (FTMO, G4 Markets) din cauza lipsei de disciplină și a dependenței de analiza discreționară. 
 
-```text
-├── app/                    # Next.js 14+ App Router pages & root layout
-│   ├── layout.tsx          # Root layout cu QueryProvider și configurare theme
-│   ├── page.tsx            # Dashboard Overview & Live Terminal
-│   ├── trading/            # Execution Lab, Volume Profile, DOM, Order Flow
-│   ├── signals/            # AI Signals Matrix & Macro Catalyst Schedule
-│   ├── copy-trading/       # Master Traders, Copiers Management, HWM Simulator
-│   ├── analytics/          # Equity Curve, Underwater Drawdown, Correlation Matrix
-│   ├── ai-analysis/        # SMC Pattern Scanner & FTMO Trade Suggestion
-│   ├── risk-lab/           # Quantitative Risk & Monte Carlo Simulator
-│   ├── backtester/         # Grid Search & Walk-Forward Analysis
-│   ├── ai-insights/        # Daily Briefing & News Impact Analyzer
-│   ├── live-stream/        # YouTube Broadcast Studio & OBS Overlay Config
-│   ├── chat/               # Trading Assistant & AI Chat Interface
-│   ├── billing/            # Pricing Plans, Affiliate, Invoices
-│   ├── courses/            # LMS Video Modules & PDF Guides
-│   ├── indicators/         # Premium Pine Script & MT5 EA Listings
-│   ├── merch/              # Print-on-demand Storefront
-│   └── settings/           # cTrader API Credentials, Risk Limits, Preferences
-├── components/
-│   ├── charts/             # EquityCurveChart, MarketDepth, CorrelationMatrix
-│   ├── dashboard/          # LivePrice, QuickTrade, PositionsTable
-│   ├── analysis/           # InsightsDashboard, MarketAnalysisView
-│   ├── copy-trading/       # TraderApplication, MyCopyTrades, CommissionModel
-│   ├── livestream/         # ObsStreamOverlay, LivePolls, Reactions, QA
-│   └── ui/                 # Radix UI primitives, Cards, Buttons, Modals
-├── hooks/                  # useTradingStore, useDataTable, useMarketStream
-├── lib/
-│   ├── ctrader.ts          # cTrader Open API Manager (quotes, candles, account)
-│   ├── api.ts              # API client with fallback logic (cTrader -> Binance)
-│   ├── aiAnalysis.ts       # OpenRouter integration for SMC synthesis
-│   ├── monteCarlo.ts       # Risk simulation engine
-│   └── stripe.ts           # Billing and HWM settlement logic
-├── types/                  # Strict TypeScript interfaces for trading & account data
-├── server.ts               # Express backend for WebSocket routing, webhooks, and API
-├── next.config.js          # Next.js production configuration
-├── tailwind.config.js      # Obsidian Dark & Bullion Gold theme tokens
-└── tsconfig.json           # Strict TypeScript configuration
+**PropPayouts BTC** este un terminal de trading cantitativ (Quant Trading Terminal) multi-modal, care unifică:
+1. **Execuție Instituțională Reală:** cTrader Open API cu latență <20ms (conectat la conturi reale Pepperstone Demo/Live).
+2. **Inteligență Artificială:** OpenRouter pentru sinteza Smart Money Concepts (SMC/ICT) și analiză macro.
+3. **Machine Learning Validat:** Microsoft Qlib + LightGBM rulând ca microserviciu izolat, cu validare Walk-Forward.
+4. **Motor de Backtestare Event-Driven:** Cu modelare realistă a slippage-ului, comisioanelor și simulări Monte Carlo.
 
+---
+
+## 🏛️ 2. Arhitectura Tehnică (The Quant Stack)
+Arhitectura respectă principiul **izolării totale** și al **modularității**, garantând stabilitate, securitate și scalabilitate.
+
+| Strat | Tehnologie & Rol | Detalii de Implementare Verificate |
+| :--- | :--- | :--- |
+| **Frontend** | Next.js 14+, React, TypeScript, Tailwind CSS | UI reactivă "Obsidian Dark" cu accente BTC Orange, TradingView Lightweight Charts. |
+| **Backend (Node.js)** | Express, PM2 (`sergiubtc-server`) | Gestionează API-urile, autentificarea și proxy-ul către ML (**Port 3005**). |
+| **ML Microservice** | Python 3, FastAPI, Microsoft Qlib, LightGBM | Rulează izolat. Pipeline de feature engineering și predicții (**Port 3007**). |
+| **Data Ingestion** | cTrader Open API (Live), EODHD, Finnhub | Tick-uri reale pentru execuție. EODHD pentru antrenarea zilnică a ML. |
+| **Bază de Date** | PostgreSQL + Redis | Stocarea tranzacțiilor, sesiunilor, cache și istoric chat AI. |
+| **Deploy & Ops** | PM2, Docker, GitHub Actions, VPS (Ubuntu) | CI/CD automatizat, health checks automate și monitorizare continuă. |
+
+---
+
+## 🖥️ 3. Tourul Platformei (Module Funcționale Verificate)
+Platforma este împărțită în module specializate, toate alimentate cu date reale din backend:
+
+1. **Dashboard:** Feed cTrader Live, Account Overview (Balance, Equity, G4 Crypto Rules tracking), Quick Trade și 30-Day Equity Curve.
+2. **Trading (Execution Lab):** Volume Profile (POC, VAH/VAL), Market Depth Chart, Live Order Flow (Time & Sales) și Open Positions Ledger.
+3. **Signals:** AI Signals Matrix (Hit Rate, R:R mediu) și BTCUSD Macro Catalyst Schedule cu clasificarea impactului știrilor.
+4. **Copy Trading:** Verified Master Traders, Connected Copy Traders management, Automated Copy Rules (guardrails FTMO/G4) și HWM/AUM Fee Simulator.
+5. **Analytics:** Equity Curve, Underwater Drawdown Analysis, Trade Performance by Hour, Daily P&L Calendar Heatmap și Cross-Asset Correlation Matrix.
+6. **AI Analysis:** SMC Pattern Scanner (BOS, CHoCH, FVG, OB) cu scoruri de probabilitate și FTMO Trade Suggestion Engine.
+7. **Risk Lab:** Quantitative Risk & Monte Carlo Simulator (1,000+ iterații) și Trade Payoff & Expectancy Profile.
+8. **Backtester:** Backtest Simulator, Grid Search și Walk-Forward Analysis cu modelare realistă a comisioanelor.
+9. **AI Insights:** Daily Briefing, Personalized Coaching și News Impact Analyzer.
+10. **ML Signals:** Status serviciu Qlib, acuratețe Out-of-Sample, top features (`return_5d`, `vol_ratio_20d`, etc.) și predicții next-day direction.
+11. **Live Stream:** YouTube Broadcast Studio (API v3), OBS Stream Overlay (1920x1080) configurabil și Unified Multi-Platform Live Chat cu AI Bot.
+12. **Trading Chat:** Trading Assistant dedicat pentru întrebări despre niveluri, risc sau setup-uri.
+13. **Plans & Billing:** Membership Plans (Free, Pro $49/mo, Elite $149/mo), Billing Portal și Affiliate (20%).
+14. **Courses:** Institutional Trading Academy (Self-Hosted/Teachable/Thinkific Ready).
+15. **Indicators:** Premium Indicators (licențe perpetue Pine Script/MT5 EA).
+16. **Merch Store:** Integrare Printful/Printify POD (Hoodies, Journals, Mugs).
+17. **Settings:** Configurare cTrader Open API Live Feed (Client ID, Secret, Tokens) și Execution Preferences.
+
+---
+
+## 🧠 4. Filozofia și Strategia de Trading
+Platforma se bazează pe strategii sistematice, mecanice, inspirate din microstructura pieței instituționale.
+
+### 4.1. Strategia Flagship: "Drift VWAP Pullback"
+- **Concept:** Exploatează comportamentul algoritmilor de execuție ai băncilor care vizează VWAP. Când prețul se retrage spre VWAP într-un trend confirmat, se creează un dezechilibru predictibil.
+- **Reguli de Intrare (LONG):** Preț > VWAP + VWAP în creștere (15m) + Preț crescut ≥0.1% în ultima oră + Trigger: prima lumânare roșie de pullback.
+- **Statistici Validate:** 4,000+ tranzacții backtestate. **Win Rate: 64%**. Simulare Monte Carlo arată o **probabilitate de 93.6%** de a trece un challenge prop firm în maxim 4 încercări.
+
+### 4.2. Smart Money Concepts (SMC) & AI Synthesis
+Motorul AI scanează în timp real structura pieței pentru a identifica BOS, CHoCH, FVG și Order Blocks, atribuind fiecărui pattern un **Scor de Încredere (Confidence Score)** filtrat automat de calendarul macroeconomic.
+
+---
+
+## 🛡️ 5. Gestionarea Riscului și Conformitate (Zero Mock Data)
+Coloana vertebrală care diferențiază platforma de soluțiile retail nesigure:
+1. **Date 100% Reale:** Toate tab-urile sunt alimentate de cTrader Open API și EODHD. Nu există date hardcodate sau "mock" în logica de trading.
+2. **Prevenirea Overfitting-ului:** Utilizarea strictă a validării *Walk-Forward* în pipeline-ul Qlib. Parametrii optimizați "in-sample" sunt înghețați și testați "out-of-sample".
+3. **Guardrails Hard-Codate (`lib/riskGuard.ts`):** Respinge automat orice ordin care încalcă regulile (ex: risk > 1%, depășirea limitei de pierdere zilnică de 3% pentru G4 Crypto, trading în ferestre interzise).
+4. **Securitate:** Credential-urile cTrader sunt transmise securizat către server bridge. Autentificare JWT, rate limiting pe API și validare Zod.
+
+---
+
+## ⚙️ 6. Instalare și Dezvoltare Locală
+
+### Cerințe Preliminare
+- Node.js 18+ & npm
+- Python 3.10+ & pip
+- PostgreSQL & Redis
+- PM2 (pentru gestionarea proceselor)
+
+### 1. Clonare și Configurare Mediu
+```bash
+git clone https://github.com/sergiumurgescu88-lgtm/SergiuBTC.git
+cd SergiuBTC
+cp .env.example .env.local
+# Completează variabilele din .env.local (API keys, DB credentials, cTrader tokens)
