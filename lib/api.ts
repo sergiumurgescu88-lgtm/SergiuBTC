@@ -683,7 +683,8 @@ export async function fetchHistoricalCandles(
           candles?: CandlePoint[];
           source?: 'ctrader' | 'fallback';
         };
-        if (Array.isArray(data.candles) && data.candles.length > 0) {
+        // ACCEPTĂM DOAR DATE REALE (source === 'ctrader')
+        if (data.source === 'ctrader' && Array.isArray(data.candles) && data.candles.length > 0) {
           return data.candles;
         }
       }
@@ -692,7 +693,9 @@ export async function fetchHistoricalCandles(
     }
   }
 
-  return generateHistoricalCandles(timeframe, 160, anchorPrice);
+  // NO FALLBACK: Returnăm array gol în loc de date simulate
+  console.warn('[fetchHistoricalCandles] No live data available from cTrader');
+  return [];
 }
 
 export async function fetchCTraderStatus() {
