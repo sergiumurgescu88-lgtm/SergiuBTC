@@ -75,6 +75,9 @@ const PAYLOAD_TYPE = {
   OA_ERROR_RES: 2142,
   REFRESH_TOKEN_REQ: 2173,
   REFRESH_TOKEN_RES: 2174,
+  NEW_ORDER_REQ: 2106,
+  CLOSE_POSITION_REQ: 2111,
+  EXECUTION_EVENT: 2126,
 } as const;
 
 const TIMEFRAME_TO_CTRADER_PERIOD: Record<Timeframe, string> = {
@@ -931,6 +934,76 @@ class CTraderOpenApiManager {
       }
     });
   }
+
+  // ═══════════════════════════════════════════
+  // METODE NOI: placeOrder și closePosition
+  // ═══════════════════════════════════════════
+
+  public async placeOrder(params: {
+    symbolId: number;
+    side: 'BUY' | 'SELL';
+    volumeLots: number;
+    relativeStopLoss: number;
+    relativeTakeProfit: number;
+  }): Promise<Record<string, unknown>> {
+    if (!this.credentials || !this.accountAuthenticated) {
+      throw new Error('cTrader account not authenticated.');
+    }
+
+    const volumeCents = Math.round(params.volumeLots * this.xauLotSize);
+    const tradeSide = params.side === 'BUY' ? 1 : 2;
+
+    const payload = {
+      ctidTraderAccountId: this.credentials.accountId,
+      symbolId: params.symbolId,
+      orderType: 1,
+      tradeSide,
+      volume: volumeCents,
+      relativeStopLoss: params.relativeStopLoss,
+      relativeTakeProfit: params.relativeTakeProfit,
+      comment: 'AMX Auto Executor BTC',
+    };
+
+    console.log('[cTrader BTC] Placing order:', {
+      side: params.side,
+      volumeLots: params.volumeLots,
+      volumeCents,
+      relativeStopLoss: params.relativeStopLoss,
+      relativeTakeProfit: params.relativeTakeProfit,
+    });
+
+    const res = await this.sendRpc(PAYLOAD_TYPE.NEW_ORDER_REQ, payload);
+    console.log('[cTrader BTC] Order placed:', res);
+    return res;
+  }
+
+  public async closePosition(params: {
+    positionId: number;
+    volumeLots: number;
+  }): Promise<Record<string, unknown>> {
+    if (!this.credentials || !this.accountAuthenticated) {
+      throw new Error('cTrader account not authenticated.');
+    }
+
+    const volumeCents = Math.round(params.volumeLots * this.xauLotSize);
+
+    const payload = {
+      ctidTraderAccountId: this.credentials.accountId,
+      positionId: params.positionId,
+      volume: volumeCents,
+    };
+
+    console.log('[cTrader BTC] Closing position:', {
+      positionId: params.positionId,
+      volumeLots: params.volumeLots,
+      volumeCents,
+    });
+
+    const res = await this.sendRpc(PAYLOAD_TYPE.CLOSE_POSITION_REQ, payload);
+    console.log('[cTrader BTC] Position closed:', res);
+    return res;
+  }
+
 }
 
 export const ctraderManager = new CTraderOpenApiManager();
