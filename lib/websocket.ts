@@ -409,7 +409,10 @@ export class WebSocketManager {
     }
 
     const wsProto = window.location.protocol === 'https:' ? 'wss:' : 'ws:';
-    const bridgeUrl = `${wsProto}//${window.location.host}/ws/market`;
+    const token = typeof window !== 'undefined' ? (localStorage.getItem('accessToken') || localStorage.getItem('token')) : null;
+    const bridgeUrl = token 
+      ? `${wsProto}//${window.location.host}/ws/market?token=${encodeURIComponent(token)}`
+      : `${wsProto}//${window.location.host}/ws/market`;
 
     let ws: WebSocket;
     try {

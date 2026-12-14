@@ -233,7 +233,7 @@ export function initPerformanceMonitor(): void {
 export function registerServiceWorker(): void {
   if (typeof window === 'undefined' || !('serviceWorker' in navigator)) return;
   window.addEventListener('load', () => {
-    void navigator.serviceWorker.register('/sw.js', { scope: '/' }).catch(() => {
+    void Promise.resolve()  /* SW dezactivat */.catch(() => {
       // Ignore registration failures in restricted preview iframes
     });
   });

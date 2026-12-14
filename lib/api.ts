@@ -182,8 +182,10 @@ async function refreshAccessToken(instance: AxiosInstance): Promise<string | nul
       const nextToken = response.data?.data?.accessToken ?? null;
       setAccessToken(nextToken);
       return nextToken;
-    } catch {
+    } catch (error) {
+      // Ștergem silentios token-urile invalide pentru a opri loop-ul de erori 401
       setAccessToken(null);
+      setRefreshToken(null); 
       return null;
     } finally {
       refreshPromise = null;

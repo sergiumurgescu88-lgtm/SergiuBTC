@@ -1,3 +1,4 @@
+import React from 'react';
 'use client';
 
 import { useEffect, useMemo, useState } from 'react';
@@ -69,6 +70,23 @@ export function BacktestView() {
   const [slowPeriod, setSlowPeriod] = useState(42);
   const [activeTab, setActiveTab] = useState<OptTab>('trades');
   const [gridRows, setGridRows] = useState<GridSearchResultRow[]>([]);
+  const [viewMode, setViewMode] = useState<'table' | 'heatmap'>('table');
+
+  // Calcul heatmap matrix din gridRows
+  const heatmapMatrix = React.useMemo(() => {
+    if (gridRows.length === 0) return null;
+    const slValues = [...new Set(gridRows.map(r => r.stopLossPips))].sort((a, b) => a - b);
+    const tpValues = [...new Set(gridRows.map(r => r.takeProfitPips))].sort((a, b) => a - b);
+    const matrix: number[][] = slValues.map(() => tpValues.map(() => 0));
+    gridRows.forEach(row => {
+      const slIdx = slValues.indexOf(row.stopLossPips);
+      const tpIdx = tpValues.indexOf(row.takeProfitPips);
+      if (slIdx >= 0 && tpIdx >= 0) {
+        matrix[slIdx][tpIdx] = row.profitFactor;
+      }
+    });
+    return { matrix, slValues, tpValues };
+  }, [gridRows]);
   const [wfFolds, setWfFolds] = useState<WalkForwardFold[]>([]);
   const [isLoading, setIsLoading] = useState(false);
   const [result, setResult] = useState<any>(null);
@@ -522,53 +540,130 @@ export function BacktestView() {
         )}
 
         {activeTab === 'grid-search' && (
-          <div className="overflow-x-auto">
-            <table className="w-full text-left text-xs">
-              <thead className="bg-slate-50 dark:bg-[#0D1016] border-b border-slate-200 dark:border-[#1E2430] text-slate-500">
-                <tr>
-                  <th className="py-2.5 px-4">Rank</th>
-                  <th className="py-2.5 px-3">Fast / Slow EMA</th>
-                  <th className="py-2.5 px-3">SL / TP (pips)</th>
-                  <th className="py-2.5 px-3 text-right">Return</th>
-                  <th className="py-2.5 px-3 text-right">Win Rate</th>
-                  <th className="py-2.5 px-3 text-right">Profit Factor</th>
-                  <th className="py-2.5 px-3 text-right">Max DD</th>
-                  <th className="py-2.5 px-3 text-right">Sharpe</th>
-                  <th className="py-2.5 px-4 text-right">Action</th>
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-slate-200 dark:divide-[#1E2430] font-mono tabular-nums">
-                {gridRows.map((row) => (
-                  <tr key={row.rank} className="hover:bg-slate-50 dark:hover:bg-[#141820]">
-                    <td className="py-2.5 px-4 font-semibold text-[#D97706] dark:text-[#F7931A]">#{row.rank}</td>
-                    <td className="py-2.5 px-3">
-                      {row.fastPeriod} / {row.slowPeriod}
-                    </td>
-                    <td className="py-2.5 px-3">
-                      {row.stopLossPips} / {row.takeProfitPips}
-                    </td>
-                    <td className={cn('py-2.5 px-3 text-right font-semibold', row.totalReturnPct >= 0 ? 'text-emerald-500' : 'text-red-500')}>
-                      {row.totalReturnPct >= 0 ? '+' : ''}
-                      {row.totalReturnPct}%
-                    </td>
-                    <td className="py-2.5 px-3 text-right">{row.winRatePct}%</td>
-                    <td className="py-2.5 px-3 text-right">{row.profitFactor}</td>
-                    <td className="py-2.5 px-3 text-right text-red-500">-{row.maxDrawdownPct}%</td>
-                    <td className="py-2.5 px-3 text-right font-semibold">{row.sharpeRatio}</td>
-                    <td className="py-2.5 px-4 text-right font-sans">
-                      <button
-                        type="button"
-                        onClick={() => applyBestRow(row)}
-                        className="inline-flex items-center gap-1 rounded bg-[#F7931A] hover:bg-[#FFC400] px-2.5 py-1 text-[11px] font-semibold text-[#090B0E]"
-                      >
-                        <Play className="h-3 w-3" />
-                        <span>Apply</span>
-                      </button>
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
+          <div className="space-y-4">
+            <div className="flex gap-2 mb-4">
+              <button
+                type="button"
+                onClick={() => setViewMode('table')}
+                className={cn(
+                  "px-3 py-1.5 text-xs font-medium rounded-lg transition-colors",
+                  viewMode === 'table'
+                    ? "bg-[#F7931A] text-[#090B0E]"
+                    : "bg-slate-100 dark:bg-[#0D1016] text-slate-700 dark:text-slate-300 hover:bg-slate-200 dark:hover:bg-[#1E2430]"
+                )}
+              >
+                Table View
+              </button>
+              <button
+                type="button"
+                onClick={() => setViewMode('heatmap')}
+                className={cn(
+                  "px-3 py-1.5 text-xs font-medium rounded-lg transition-colors",
+                  viewMode === 'heatmap'
+                    ? "bg-[#F7931A] text-[#090B0E]"
+                    : "bg-slate-100 dark:bg-[#0D1016] text-slate-700 dark:text-slate-300 hover:bg-slate-200 dark:hover:bg-[#1E2430]"
+                )}
+              >
+                Heatmap View
+              </button>
+            </div>
+
+            {viewMode === 'table' && (
+              <div className="overflow-x-auto">
+                <table className="w-full text-left text-xs">
+                  <thead className="bg-slate-50 dark:bg-[#0D1016] border-b border-slate-200 dark:border-[#1E2430] text-slate-500">
+                    <tr>
+                      <th className="py-2.5 px-4">Rank</th>
+                      <th className="py-2.5 px-3">Fast / Slow EMA</th>
+                      <th className="py-2.5 px-3">SL / TP (pips)</th>
+                      <th className="py-2.5 px-3 text-right">Return</th>
+                      <th className="py-2.5 px-3 text-right">Win Rate</th>
+                      <th className="py-2.5 px-3 text-right">Profit Factor</th>
+                      <th className="py-2.5 px-3 text-right">Max DD</th>
+                      <th className="py-2.5 px-3 text-right">Sharpe</th>
+                      <th className="py-2.5 px-4 text-right">Action</th>
+                    </tr>
+                  </thead>
+                  <tbody className="divide-y divide-slate-200 dark:divide-[#1E2430] font-mono tabular-nums">
+                    {gridRows.map((row) => (
+                      <tr key={row.rank} className="hover:bg-slate-50 dark:hover:bg-[#141820]">
+                        <td className="py-2.5 px-4 font-semibold text-[#D97706] dark:text-[#F7931A]">#{row.rank}</td>
+                        <td className="py-2.5 px-3">
+                          {row.fastPeriod} / {row.slowPeriod}
+                        </td>
+                        <td className="py-2.5 px-3">
+                          {row.stopLossPips} / {row.takeProfitPips}
+                        </td>
+                        <td className={cn('py-2.5 px-3 text-right font-semibold', row.totalReturnPct >= 0 ? 'text-emerald-500' : 'text-red-500')}>
+                          {row.totalReturnPct >= 0 ? '+' : ''}
+                          {row.totalReturnPct}%
+                        </td>
+                        <td className="py-2.5 px-3 text-right">{row.winRatePct}%</td>
+                        <td className="py-2.5 px-3 text-right">{row.profitFactor}</td>
+                        <td className="py-2.5 px-3 text-right text-red-500">-{row.maxDrawdownPct}%</td>
+                        <td className="py-2.5 px-3 text-right font-semibold">{row.sharpeRatio}</td>
+                        <td className="py-2.5 px-4 text-right font-sans">
+                          <button
+                            type="button"
+                            onClick={() => applyBestRow(row)}
+                            className="inline-flex items-center gap-1 rounded bg-[#F7931A] hover:bg-[#FFC400] px-2.5 py-1 text-[11px] font-semibold text-[#090B0E]"
+                          >
+                            <Play className="h-3 w-3" />
+                            <span>Apply</span>
+                          </button>
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            )}
+
+            {viewMode === 'heatmap' && heatmapMatrix && (
+              <div className="overflow-x-auto p-4 bg-slate-50 dark:bg-[#0D1016] rounded-lg border border-slate-200 dark:border-[#1E2430]">
+                <div className="mb-3 text-xs text-slate-500 flex items-center justify-between">
+                  <span>Profit Factor Heatmap (SL vs TP)</span>
+                  <div className="flex items-center gap-2">
+                    <span className="flex items-center gap-1"><span className="w-3 h-3 rounded bg-red-500/20 border border-red-500"></span> &lt; 1.0</span>
+                    <span className="flex items-center gap-1"><span className="w-3 h-3 rounded bg-yellow-500/20 border border-yellow-500"></span> 1.0 - 1.5</span>
+                    <span className="flex items-center gap-1"><span className="w-3 h-3 rounded bg-emerald-500/20 border border-emerald-500"></span> &gt; 1.5</span>
+                  </div>
+                </div>
+                <div className="overflow-x-auto">
+                  <table className="w-full text-[11px] font-mono">
+                    <thead>
+                      <tr>
+                        <th className="p-2 text-left text-slate-500">SL \ TP</th>
+                        {heatmapMatrix.tpValues.map(tp => (
+                          <th key={tp} className="p-2 text-center text-slate-400">{tp}</th>
+                        ))}
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {heatmapMatrix.matrix.map((row, slIdx) => (
+                        <tr key={heatmapMatrix.slValues[slIdx]}>
+                          <td className="p-2 font-semibold text-slate-400">{heatmapMatrix.slValues[slIdx]}</td>
+                          {row.map((pf, tpIdx) => {
+                            let bgClass = "bg-slate-200 dark:bg-[#1E2430]";
+                            let textClass = "text-slate-500";
+                            if (pf > 0) {
+                              if (pf >= 1.5) { bgClass = "bg-emerald-500/20 border border-emerald-500/50"; textClass = "text-emerald-400 font-bold"; }
+                              else if (pf >= 1.0) { bgClass = "bg-yellow-500/20 border border-yellow-500/50"; textClass = "text-yellow-400 font-semibold"; }
+                              else { bgClass = "bg-red-500/20 border border-red-500/50"; textClass = "text-red-400"; }
+                            }
+                            return (
+                              <td key={tpIdx} className={cn("p-2 text-center transition-all hover:scale-105 cursor-default", bgClass, textClass)}>
+                                {pf > 0 ? pf.toFixed(2) : "—"}
+                              </td>
+                            );
+                          })}
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
+              </div>
+            )}
           </div>
         )}
 

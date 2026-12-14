@@ -155,8 +155,8 @@ const SYMBOL_CONFIG: Record<
   string,
   { anchor: number; pipValuePrice: number; contractPerLot: number; decimals: number; volScale: number }
 > = {
-  BTCUSD: { anchor: INITIAL_SPOT_MID, pipValuePrice: 0.1, contractPerLot: 1, decimals: 2, volScale: 0.0042 },
-  ETHUSD: { anchor: 3420.0, pipValuePrice: 0.1, contractPerLot: 10, decimals: 2, volScale: 0.0052 },
+  BTCUSD: { anchor: INITIAL_SPOT_MID, pipValuePrice: 1.0, contractPerLot: 1, decimals: 2, volScale: 0.0042 },
+  ETHUSD: { anchor: 3420.0, pipValuePrice: 1.0, contractPerLot: 10, decimals: 2, volScale: 0.0052 },
   EURUSD: { anchor: 1.0542, pipValuePrice: 0.0001, contractPerLot: 100000, decimals: 4, volScale: 0.0012 },
   GBPUSD: { anchor: 1.2748, pipValuePrice: 0.0001, contractPerLot: 100000, decimals: 4, volScale: 0.0014 },
   USDJPY: { anchor: 151.84, pipValuePrice: 0.01, contractPerLot: 1000, decimals: 2, volScale: 0.0016 },
@@ -530,9 +530,9 @@ export function runParameterGridSearch(
           slowPeriod,
           stopLossPips,
           takeProfitPips,
-          totalReturnPct: res.totalReturnPct,
-          winRatePct: res.winRatePct,
-          profitFactor: res.profitFactor,
+          totalReturnPct: (() => { const cap = input.initialCapital || input.capital || 100000; return Number.isFinite(res.finalEquity) ? ((res.finalEquity - cap) / cap) * 100 : 0; })(),
+          winRatePct: (() => { const t = res.trades || []; return t.length > 0 ? (t.filter(x => x.pnlUsd > 0).length / t.length) * 100 : 0; })(),
+          profitFactor: (() => { const t = res.trades || []; const gp = t.filter(x => x.pnlUsd > 0).reduce((s, x) => s + x.pnlUsd, 0); const gl = Math.abs(t.filter(x => x.pnlUsd < 0).reduce((s, x) => s + x.pnlUsd, 0)); return gl > 0 ? gp / gl : (gp > 0 ? 999 : 0); })(),
           maxDrawdownPct: res.maxDrawdownPct,
           sharpeRatio: res.sharpeRatio,
           totalTrades: res.totalTrades,
@@ -785,15 +785,22 @@ export async function runParameterGridSearchReal(
 ): Promise<GridSearchResultRow[]> {
   const candles = await fetchEodhdCandles(input.symbol, input.startDate, input.endDate);
   if (candles.length === 0) {
-    throw new Error(`No EODHD data available for ${input.symbol}`);
+    throw new Error(`No data available for ${input.symbol}`);
   }
   const candlePoints = eodhdCandlesToCandlePoint(candles);
-  
+
+  const baseFast = input.fastPeriod || 14;
+  const baseSlow = input.slowPeriod || 50;
+  const baseSL = input.stopLossPips || 250;
+  const baseTP = input.takeProfitPips || 500;
+
+  const fastPeriods = [Math.max(5, baseFast - 4), baseFast, baseFast + 6];
+  const slowPeriods = [baseSlow - 10, baseSlow, baseSlow + 10].filter((p) => p > baseFast);
+  const stopLossPipsList = [Math.max(50, baseSL - 100), baseSL, baseSL + 100];
+  const takeProfitPipsList = [Math.max(100, baseTP - 200), baseTP, baseTP + 200];
+
+  const cap = Number(input.initialCapital) || Number(input.capital) || 100000;
   const results: GridSearchResultRow[] = [];
-  const fastPeriods = [10, 14, 20, 30];
-  const slowPeriods = [30, 42, 50, 100];
-  const stopLossPipsList = [1000, 1500, 2000];
-  const takeProfitPipsList = [2000, 3000, 4000];
 
   for (const fastPeriod of fastPeriods) {
     for (const slowPeriod of slowPeriods) {
@@ -806,24 +813,41 @@ export async function runParameterGridSearchReal(
             stopLossPips,
             takeProfitPips,
           });
+          const trades = res.trades || [];
+          const total = trades.length;
+          const wins = trades.filter((t) => t.pnlUsd > 0);
+          const losses = trades.filter((t) => t.pnlUsd < 0);
+          const winRatePct = total > 0 ? (wins.length / total) * 100 : 0;
+          const grossProfit = wins.reduce((s, t) => s + t.pnlUsd, 0);
+          const grossLoss = Math.abs(losses.reduce((s, t) => s + t.pnlUsd, 0));
+          const profitFactor = grossLoss > 0 ? grossProfit / grossLoss : grossProfit > 0 ? 999 : 0;
+          const totalReturnPct =
+            cap > 0 && Number.isFinite(res.finalEquity)
+              ? ((res.finalEquity - cap) / cap) * 100
+              : 0;
+
           results.push({
+            rank: 0,
             fastPeriod,
             slowPeriod,
             stopLossPips,
             takeProfitPips,
-            totalTrades: res.trades.length,
-            winningTrades: res.trades.filter((t) => t.pnl > 0).length,
-            netProfit: res.netProfit,
-            maxDrawdown: res.maxDrawdown,
+            totalReturnPct,
+            winRatePct,
+            profitFactor,
+            maxDrawdownPct: res.maxDrawdownPct,
             sharpeRatio: res.sharpeRatio,
-            winRate: res.winRate,
+            totalTrades: total,
           });
         }
       }
     }
   }
 
-  return results.sort((a, b) => b.sharpeRatio - a.sharpeRatio);
+  results.sort((a, b) => b.profitFactor - a.profitFactor);
+  results.forEach((r, idx) => (r.rank = idx + 1));
+
+  return results;
 }
 
 export async function runWalkForwardAnalysisReal(
