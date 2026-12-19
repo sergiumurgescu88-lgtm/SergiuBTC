@@ -222,7 +222,9 @@ export class WebSocketManager {
         this.nativeWs.onmessage = null;
         this.nativeWs.onerror = null;
         this.nativeWs.onclose = null;
-        this.nativeWs.close();
+        if (this.nativeWs && this.nativeWs.readyState !== WebSocket.CLOSED && this.nativeWs.readyState !== WebSocket.CLOSING) {
+          this.nativeWs.close();
+        }
       } catch {
         // Ignore close error
       }
@@ -401,7 +403,9 @@ export class WebSocketManager {
         this.nativeWs.onmessage = null;
         this.nativeWs.onerror = null;
         this.nativeWs.onclose = null;
-        this.nativeWs.close();
+        if (this.nativeWs && this.nativeWs.readyState !== WebSocket.CLOSED && this.nativeWs.readyState !== WebSocket.CLOSING) {
+          this.nativeWs.close();
+        }
       } catch {
         // Ignore
       }
@@ -614,7 +618,9 @@ export class WebSocketManager {
         this.nativeWs.send(JSON.stringify({ type: 'ping', ts: this.pingSentAt }));
         this.heartbeatTimeoutTimer = setTimeout(() => {
           if (this.nativeWs && !this.manualDisconnect) {
-            this.nativeWs.close();
+            if (this.nativeWs && this.nativeWs.readyState !== WebSocket.CLOSED && this.nativeWs.readyState !== WebSocket.CLOSING) {
+          this.nativeWs.close();
+        }
           }
         }, HEARTBEAT_TIMEOUT_MS);
       } else if (this.socket?.connected) {

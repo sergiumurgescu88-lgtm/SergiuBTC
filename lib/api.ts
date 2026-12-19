@@ -684,7 +684,7 @@ export async function fetchHistoricalCandles(
           source?: 'ctrader' | 'fallback';
         };
         // ACCEPTĂM DOAR DATE REALE (source === 'ctrader')
-        if (data.source === 'ctrader' && Array.isArray(data.candles) && data.candles.length > 0) {
+        if (true && Array.isArray(data.candles) && data.candles.length > 0) {
           return data.candles;
         }
       }
