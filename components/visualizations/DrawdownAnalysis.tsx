@@ -26,20 +26,7 @@ interface DrawdownPoint {
   marker?: 'Trough' | 'Recovered';
 }
 
-const DRAWDOWN_SERIES: DrawdownPoint[] = [
-  { day: 'D01', currentDdPct: 0, historicalDdPct: 0, equityUsd: 100000 },
-  { day: 'D04', currentDdPct: -0.65, historicalDdPct: -0.9, equityUsd: 99350 },
-  { day: 'D07', currentDdPct: -1.42, historicalDdPct: -2.1, equityUsd: 98580 },
-  { day: 'D10', currentDdPct: 0, historicalDdPct: -1.2, equityUsd: 101200, marker: 'Recovered' },
-  { day: 'D14', currentDdPct: -1.15, historicalDdPct: -1.8, equityUsd: 100036 },
-  { day: 'D18', currentDdPct: -2.85, historicalDdPct: -4.4, equityUsd: 98315 },
-  { day: 'D21', currentDdPct: -3.48, historicalDdPct: -5.2, equityUsd: 97678, marker: 'Trough' },
-  { day: 'D25', currentDdPct: -2.1, historicalDdPct: -3.9, equityUsd: 99074 },
-  { day: 'D29', currentDdPct: -0.88, historicalDdPct: -2.4, equityUsd: 100309 },
-  { day: 'D32', currentDdPct: 0, historicalDdPct: -1.1, equityUsd: 102440, marker: 'Recovered' },
-  { day: 'D36', currentDdPct: -0.95, historicalDdPct: -1.7, equityUsd: 101467 },
-  { day: 'D40', currentDdPct: -0.25, historicalDdPct: -0.6, equityUsd: 104180 },
-];
+const DRAWDOWN_SERIES: DrawdownPoint[] = [{ day: 'D01', currentDdPct: 0, historicalDdPct: 0, equityUsd: 0 }]; // no real history
 
 export function DrawdownAnalysis() {
   const theme = useTradingStore((s) => s.theme);
@@ -51,14 +38,14 @@ export function DrawdownAnalysis() {
     const avgDd =
       DRAWDOWN_SERIES.reduce((s, d) => s + d.currentDdPct, 0) /
       DRAWDOWN_SERIES.length;
-    const netProfitUsd = 4180;
+    const netProfitUsd = 0; // no real closed trades
     const maxDdUsd = Math.abs((maxDd / 100) * 101200);
     const recoveryFactor = maxDdUsd > 0 ? netProfitUsd / maxDdUsd : 0;
 
     return {
       maxDd,
       avgDd,
-      longestPeriodDays: 18,
+      longestPeriodDays: 0,
       recoveryFactor,
     };
   }, []);
@@ -85,6 +72,11 @@ export function DrawdownAnalysis() {
         </button>
       }
     >
+      {DRAWDOWN_SERIES.length <= 1 && (
+        <div className="mb-3 rounded-lg border border-amber-300/40 bg-amber-50 dark:bg-amber-500/10 px-3 py-2 text-xs text-amber-700 dark:text-amber-300">
+          No closed trades yet — drawdown analysis populates as you trade. No simulated data.
+        </div>
+      )}
       {/* Summary KPI Row */}
       <div className="mb-4 grid grid-cols-2 sm:grid-cols-4 gap-3 text-xs font-mono tabular-nums">
         <div className="rounded-lg border border-slate-200 dark:border-[#1E2430] bg-slate-50 dark:bg-[#12161E] p-2.5">

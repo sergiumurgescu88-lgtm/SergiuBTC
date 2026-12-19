@@ -35,49 +35,7 @@ export function DepthChart() {
   const [lotSize, setLotSize] = useState<number>(0.5);
   const [feedback, setFeedback] = useState<string | null>(null);
 
-  const depthData: DepthPoint[] = useMemo(() => {
-    const levels = 12;
-    const bids: DepthPoint[] = [];
-    const asks: DepthPoint[] = [];
-
-    let cumBid = 0;
-    for (let i = 0; i < levels; i++) {
-      const price = Number((quote.bid - i * 0.35).toFixed(2));
-      const seed = Math.abs(Math.sin(price * 7.3 + i));
-      const size = Math.round(140 + seed * 480 + i * 22);
-      cumBid += size;
-      bids.unshift({
-        price,
-        priceLabel: price.toFixed(2),
-        bidCum: cumBid,
-        askCum: null,
-      });
-    }
-
-    // Spread gap center marker
-    const midPoint: DepthPoint = {
-      price: Number(quote.mid.toFixed(2)),
-      priceLabel: quote.mid.toFixed(2),
-      bidCum: null,
-      askCum: null,
-    };
-
-    let cumAsk = 0;
-    for (let i = 0; i < levels; i++) {
-      const price = Number((quote.ask + i * 0.35).toFixed(2));
-      const seed = Math.abs(Math.cos(price * 6.9 + i));
-      const size = Math.round(140 + seed * 480 + i * 22);
-      cumAsk += size;
-      asks.push({
-        price,
-        priceLabel: price.toFixed(2),
-        bidCum: null,
-        askCum: cumAsk,
-      });
-    }
-
-    return [...bids, midPoint, ...asks];
-  }, [quote.bid, quote.ask, quote.mid]);
+  const depthData: DepthPoint[] = useMemo(() => [], [quote.bid, quote.ask, quote.mid]); // depth real indisponibil (cTrader depth feed)
 
   const handleChartClick = (state: { activeLabel?: string | number } | null) => {
     if (!state?.activeLabel) return;
@@ -103,7 +61,7 @@ export function DepthChart() {
         <div className="flex items-center gap-2 font-mono text-xs tabular-nums">
           <span className="text-slate-500 dark:text-slate-400">Spread</span>
           <span className="font-semibold text-[#D97706] dark:text-[#F7931A]">
-            ${quote.spread.toFixed(2)} ({(quote.spread * 10).toFixed(1)} pips)
+            ${quote.spread.toFixed(2)} ({(quote.spread * 1).toFixed(1)} pips)
           </span>
         </div>
       }
@@ -149,6 +107,11 @@ export function DepthChart() {
         </div>
       )}
 
+      {depthData.length === 0 && (
+        <div className="mt-3 rounded-lg border border-amber-300/40 bg-amber-50 dark:bg-amber-500/10 px-3 py-2 text-xs text-amber-700 dark:text-amber-300">
+          No real order book depth — requires cTrader depth feed (not configured). No simulated liquidity.
+        </div>
+      )}
       <div className="mt-3 h-64 w-full cursor-crosshair">
         <ResponsiveContainer width="100%" height="100%">
           <AreaChart
@@ -194,7 +157,7 @@ export function DepthChart() {
                 fontSize: '12px',
               }}
               formatter={(value, name) => [
-                `${Number(value ?? 0).toLocaleString()} oz`,
+                `${Number(value ?? 0).toLocaleString()} BTC`,
                 name === 'bidCum' ? 'Cumulative Bids' : 'Cumulative Asks',
               ]}
               labelFormatter={(label) => `Price: $${label} (Click to Limit)`}

@@ -314,34 +314,7 @@ function toCandle(c: CandlePoint): Candle {
   };
 }
 
-const FALLBACK_SIGNALS: Signal[] = [
-  {
-    id: 'SIG-1042',
-    symbol: 'BTCUSD',
-    direction: 'buy',
-    entryPrice: 47450.0,
-    stopLoss: 45950.0,
-    takeProfit1: 48600.0,
-    takeProfit2: 49800.0,
-    takeProfit3: 51000.0,
-    confidence: 84,
-    timestamp: '2026-12-10T10:15:00Z',
-    source: 'AI',
-  },
-  {
-    id: 'SIG-1039',
-    symbol: 'BTCUSD',
-    direction: 'sell',
-    entryPrice: 47850.0,
-    stopLoss: 49350.0,
-    takeProfit1: 46500.0,
-    takeProfit2: 45300.0,
-    takeProfit3: 44100.0,
-    confidence: 71,
-    timestamp: '2026-12-10T08:30:00Z',
-    source: 'manual',
-  },
-];
+const FALLBACK_SIGNALS: Signal[] = []; // MOCK ELIMINAT
 
 /* ============================================================================
  * Primary Typed API Endpoints
@@ -485,9 +458,9 @@ export async function getAccount(): Promise<FTMOAccount> {
             marginLevel: snap.marginLevel || 9999,
             dailyPnL: pnl,
             overallPnL: pnl,
-            dailyLossLimit: Number((snap.balance * 0.05).toFixed(2)),
-            maxLossLimit: Number((snap.balance * 0.1).toFixed(2)),
-            profitTarget: Number((snap.balance * 0.1).toFixed(2)),
+            dailyLossLimit: Number((snap.balance * 0.03).toFixed(2)),
+            maxLossLimit: Number((snap.balance * 0.09).toFixed(2)),
+            profitTarget: Number((snap.balance * 0.06).toFixed(2)),
             tradingDays: 1,
             status: 'funded',
           };
@@ -597,14 +570,14 @@ export async function getPositions(): Promise<Position[]> {
 }
 
 export async function getSignals(): Promise<Signal[]> {
-  if (!IS_DEMO_FALLBACK_ENV) {
-    return requestWithConfig<Signal[]>({
-      method: 'GET',
-      url: '/signals',
-    });
+  try {
+    const res = await fetch('/api/signals', { cache: 'no-store' });
+    if (!res.ok) return [];
+    const data = await res.json();
+    return Array.isArray(data) ? (data as Signal[]) : [];
+  } catch {
+    return [];
   }
-
-  return FALLBACK_SIGNALS;
 }
 
 export async function placeOrder(order: OrderRequest): Promise<Order> {

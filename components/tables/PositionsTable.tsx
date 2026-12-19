@@ -174,7 +174,7 @@ export function PositionsTable() {
               variant="secondary"
               size="sm"
               onClick={() =>
-                table.export('csv', 'xauusd-positions', exportColumns)
+                table.export('csv', 'sergiubtc-positions', exportColumns)
               }
               leftIcon={<Download className="h-3.5 w-3.5" />}
             >
@@ -184,7 +184,7 @@ export function PositionsTable() {
               variant="secondary"
               size="sm"
               onClick={() =>
-                table.export('excel', 'xauusd-positions', exportColumns)
+                table.export('excel', 'sergiubtc-positions', exportColumns)
               }
               leftIcon={<Download className="h-3.5 w-3.5" />}
             >

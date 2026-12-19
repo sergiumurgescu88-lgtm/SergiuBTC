@@ -50,12 +50,9 @@ function buildHourlyStats(symbol: string, strategy: string): HourBucket[] {
 
     const wave = Math.sin((hr + symSalt) * 0.65) + Math.cos((hr + stratSalt) * 0.4);
     const sessionBias = isLondon ? 480 : isNy ? 620 : isDeadAsian ? -280 : 40;
-    const pnl = Number((sessionBias + wave * 340).toFixed(0));
-    const winRate = Math.min(
-      88,
-      Math.max(24, Math.round(52 + (pnl / 1200) * 28))
-    );
-    const trades = isLondon || isNy ? 14 + (hr % 6) : 3 + (hr % 4);
+    const pnl = 0; // no real closed trades
+    const winRate = 0;
+    const trades = 0; // no real closed trades
 
     return {
       hourLabel: `${String(hr).padStart(2, '0')}:00`,
@@ -147,6 +144,11 @@ export function HourlyDistribution() {
         </div>
       }
     >
+      {data.every((h) => h.trades === 0) && (
+        <div className="mb-3 rounded-lg border border-amber-300/40 bg-amber-50 dark:bg-amber-500/10 px-3 py-2 text-xs text-amber-700 dark:text-amber-300">
+          No closed trades yet — hourly performance populates as you trade. No simulated data.
+        </div>
+      )}
       {/* Filters & Best/Worst Callouts */}
       <div className="mb-4 flex flex-wrap items-center justify-between gap-3 text-xs">
         <div className="flex flex-wrap items-center gap-2">

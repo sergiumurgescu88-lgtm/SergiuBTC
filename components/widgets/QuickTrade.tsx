@@ -115,7 +115,7 @@ export const QuickTrade = memo(function QuickTrade() {
   const computeStopLossPrice = (side: OrderSide): number | undefined => {
     if (!Number.isFinite(parsedSl) || parsedSl <= 0) return undefined;
     if (levelMode === 'price') return parsedSl;
-    const distance = parsedSl * 0.1; // 1 pip = $0.10 on BTCUSD
+    const distance = parsedSl * 1; // 1 pip = $1 on BTCUSD
     const entry = side === 'BUY' ? quote.ask : quote.bid;
     return Number((side === 'BUY' ? entry - distance : entry + distance).toFixed(2));
   };
@@ -123,7 +123,7 @@ export const QuickTrade = memo(function QuickTrade() {
   const computeTakeProfitPrice = (side: OrderSide): number | undefined => {
     if (!Number.isFinite(parsedTp) || parsedTp <= 0) return undefined;
     if (levelMode === 'price') return parsedTp;
-    const distance = parsedTp * 0.1;
+    const distance = parsedTp * 1;
     const entry = side === 'BUY' ? quote.ask : quote.bid;
     return Number((side === 'BUY' ? entry + distance : entry - distance).toFixed(2));
   };
@@ -133,9 +133,9 @@ export const QuickTrade = memo(function QuickTrade() {
     !Number.isFinite(parsedSl) || parsedSl <= 0
       ? 0
       : levelMode === 'pips'
-      ? parsedSl * 0.1
+      ? parsedSl * 1
       : Math.abs(quote.mid - parsedSl);
-  const estimatedRiskUsd = Number((slDollarDistance * lots * 100).toFixed(2));
+  const estimatedRiskUsd = Number((slDollarDistance * lots * 1).toFixed(2));
   const riskPctOfBalance =
     account.balance > 0 ? (estimatedRiskUsd / account.balance) * 100 : 0;
 
@@ -303,7 +303,7 @@ export const QuickTrade = memo(function QuickTrade() {
             <div className="flex items-center justify-between text-[11px] text-slate-500 dark:text-slate-400">
               <span>Pip Value</span>
               <span className="font-mono tabular-nums">
-                {formatCurrency(lots * 10)} / pip
+                {formatCurrency(lots * 1)} / pip
               </span>
             </div>
           </div>

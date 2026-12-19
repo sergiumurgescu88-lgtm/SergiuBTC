@@ -1,6 +1,17 @@
 import type { OrderSide } from '@/types/trading';
 
-const XAU_CONTRACT_OZ = 100; // 1.00 standard lot = 100 troy ounces
+const CONTRACT_SIZE: Record<string, number> = {
+  BTCUSD: 1,
+  ETHUSD: 10,
+  XAUUSD: 100,
+  EURUSD: 100000,
+  GBPUSD: 100000,
+  USDJPY: 1000,
+};
+
+function contractSize(symbol: string): number {
+  return CONTRACT_SIZE[symbol.toUpperCase()] ?? 1;
+}
 
 export function formatPrice(value: number): string {
   return value.toLocaleString('en-US', {
@@ -39,21 +50,24 @@ export function calculatePositionPnl(
   side: OrderSide,
   entryPrice: number,
   currentPrice: number,
-  volumeLots: number
+  volumeLots: number,
+  symbol = 'BTCUSD'
 ): number {
   const direction = side === 'BUY' ? 1 : -1;
-  return (currentPrice - entryPrice) * direction * volumeLots * XAU_CONTRACT_OZ;
+  return (currentPrice - entryPrice) * direction * volumeLots * contractSize(symbol);
 }
 
 export function calculateRequiredMargin(
   price: number,
   volumeLots: number,
-  leverage: number
+  leverage: number,
+  symbol = 'BTCUSD'
 ): number {
   if (leverage <= 0) return 0;
-  return (price * volumeLots * XAU_CONTRACT_OZ) / leverage;
+  return (price * volumeLots * contractSize(symbol)) / leverage;
 }
 
-export function calculatePipDistance(priceA: number, priceB: number): number {
-  return Math.abs(priceA - priceB) * 10; // 1 pip = $0.10 on XAUUSD
+export function calculatePipDistance(priceA: number, priceB: number, symbol = 'BTCUSD'): number {
+  const pipSize = symbol.toUpperCase() === 'XAUUSD' ? 0.1 : 1;
+  return Math.abs(priceA - priceB) / pipSize;
 }

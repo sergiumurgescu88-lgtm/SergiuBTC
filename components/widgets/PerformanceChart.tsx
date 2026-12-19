@@ -34,44 +34,25 @@ interface EquityDataPoint {
 const BASE_CAPITAL = 100_000;
 const G4_TARGET_6_PCT = 106_000;
 
-const DAILY_30_DATA: EquityDataPoint[] = [
-  { label: 'D01', equity: 100000, pnl: 0, drawdownPct: 0, drawdownBand: 100000 },
-  { label: 'D03', equity: 100420, pnl: 420, drawdownPct: 0, drawdownBand: 100420 },
-  { label: 'D05', equity: 100180, pnl: -240, drawdownPct: 0.48, drawdownBand: 100420 },
-  { label: 'D07', equity: 100890, pnl: 710, drawdownPct: 0, drawdownBand: 100890, tradeNote: '+$710 Long XAU' },
-  { label: 'D09', equity: 100310, pnl: -580, drawdownPct: 1.14, drawdownBand: 100890 },
-  { label: 'D11', equity: 99940, pnl: -370, drawdownPct: 1.87, drawdownBand: 100890, tradeNote: '-$370 FOMC Stop' },
-  { label: 'D13', equity: 100680, pnl: 740, drawdownPct: 0.41, drawdownBand: 100890 },
-  { label: 'D15', equity: 101340, pnl: 660, drawdownPct: 0, drawdownBand: 101340 },
-  { label: 'D17', equity: 101920, pnl: 580, drawdownPct: 0, drawdownBand: 101920 },
-  { label: 'D19', equity: 101480, pnl: -440, drawdownPct: 0.85, drawdownBand: 101920 },
-  { label: 'D21', equity: 102390, pnl: 910, drawdownPct: 0, drawdownBand: 102390, tradeNote: '+$910 NY Breakout' },
-  { label: 'D24', equity: 102980, pnl: 590, drawdownPct: 0, drawdownBand: 102980 },
-  { label: 'D27', equity: 103420, pnl: 440, drawdownPct: 0, drawdownBand: 103420 },
-  { label: 'D30', equity: 104180, pnl: 760, drawdownPct: 0, drawdownBand: 104180, tradeNote: '+$760 CPI Long' },
-];
+const DAILY_30_DATA: EquityDataPoint[] = [];
 
-const WEEKLY_DATA: EquityDataPoint[] = [
-  { label: 'D01', equity: 100000, pnl: 0, drawdownPct: 0, drawdownBand: 100000 },
-]
+const WEEKLY_DATA: EquityDataPoint[] = []
 
-const MONTHLY_DATA: EquityDataPoint[] = [
-  { label: 'D01', equity: 100000, pnl: 0, drawdownPct: 0, drawdownBand: 100000 },
-]
+const MONTHLY_DATA: EquityDataPoint[] = []
 
 export const PerformanceChart = memo(function PerformanceChart() {
   const [horizon, setHorizon] = useState<Horizon>('Daily');
   const [exportStatus, setExportStatus] = useState<string | null>(null);
   const chartContainerRef = useRef<HTMLDivElement | null>(null);
   const theme = useTradingStore((s) => s.theme);
+  const balance = useTradingStore((s) => s.accountBaseBalance);
 
   const isDark = theme === 'dark';
 
   const seriesData = useMemo(() => {
-    if (horizon === 'Weekly') return WEEKLY_DATA;
-    if (horizon === 'Monthly') return MONTHLY_DATA;
-    return DAILY_30_DATA;
-  }, [horizon]);
+    const base = balance || 0;
+    return [{ label: 'Now', equity: base, pnl: 0, drawdownPct: 0, drawdownBand: base }];
+  }, [balance]);
 
   const annotatedPoints = useMemo(
     () => seriesData.filter((pt) => Boolean(pt.tradeNote)),
@@ -164,8 +145,13 @@ export const PerformanceChart = memo(function PerformanceChart() {
     >
       <div className="mb-3">
         <h3 className="text-base font-semibold text-slate-900 dark:text-white">30-Day Equity Curve & Drawdown</h3>
-        <p className="text-lg font-bold text-[#F7931A] mt-1">G4 Markets Crypto Phase 1 Target (6%) ($106,000) · Base $100,000</p>
+        <p className="text-lg font-bold text-[#F7931A] mt-1">Real Account Equity · Base {formatCurrency(balance || 0)} · No closed trades yet</p>
       </div>
+      {seriesData.length <= 1 && (
+        <div className="mb-3 rounded-lg border border-amber-300/40 bg-amber-50 dark:bg-amber-500/10 px-3 py-2 text-xs text-amber-700 dark:text-amber-300">
+          No closed trades yet — showing current real equity; the curve populates as you trade.
+        </div>
+      )}
       <div ref={chartContainerRef} className="h-72 w-full">
         <ResponsiveContainer width="100%" height="100%">
           <ComposedChart
@@ -195,7 +181,7 @@ export const PerformanceChart = memo(function PerformanceChart() {
               tick={{ fontSize: 11 }}
               tickLine={false}
               axisLine={false}
-              domain={[49200, 55600]}
+              domain={['auto', 'auto']}
               tickFormatter={(v: number) => `$${(v / 1000).toFixed(1)}k`}
             />
             <Tooltip
@@ -231,23 +217,12 @@ export const PerformanceChart = memo(function PerformanceChart() {
                 );
               }}
             />
-            <ReferenceLine
-              y={G4_TARGET_6_PCT}
-              stroke="#10B981"
-              strokeDasharray="5 5"
-              label={{
-                value: 'G4 Crypto Phase 1 Target ($106k)',
-                position: 'insideTopRight',
-                fill: '#10B981',
-                fontSize: 11,
-              }}
-            />
             <Area
               type="monotone"
               dataKey="drawdownBand"
               stroke="none"
               fill="url(#drawdownShade)"
-              baseValue={49200}
+              baseValue={balance || 0}
             />
             <Line
               type="monotone"
@@ -284,7 +259,7 @@ export const PerformanceChart = memo(function PerformanceChart() {
           </span>
           <span className="inline-flex items-center gap-1.5">
             <span className="h-2 w-3 rounded-xs bg-emerald-500" />
-            Major Trade / 10% Target
+            Real Account Equity
           </span>
         </div>
         {exportStatus && (

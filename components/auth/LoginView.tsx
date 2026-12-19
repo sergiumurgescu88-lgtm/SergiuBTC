@@ -134,7 +134,7 @@ export function LoginView({
               type="email"
               required
               autoComplete="email"
-              placeholder="trader@aurumdesk.io"
+              placeholder="trader@sergiubtc.io"
               value={email}
               onChange={(e) => setEmail(e.target.value)}
               leftIcon={<Mail className="h-3.5 w-3.5" aria-hidden="true" />}
@@ -274,7 +274,7 @@ export function LoginView({
               <Input
                 type="email"
                 required
-                placeholder="admin@aurumdesk.io"
+                placeholder="admin@sergiubtc.io"
                 value={adminEmail}
                 onChange={(e) => setAdminEmail(e.target.value)}
               />

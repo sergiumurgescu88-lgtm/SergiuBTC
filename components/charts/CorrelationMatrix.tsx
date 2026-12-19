@@ -1,6 +1,6 @@
 'use client';
 
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { Card } from '@/components/ui/Card';
 import { Modal } from '@/components/ui/Modal';
 import { calculatePearsonCorrelation } from '@/lib/indicators';
@@ -94,7 +94,48 @@ export function CorrelationMatrix() {
     r: number;
   } | null>(null);
 
-  const items = DATASETS[scope];
+  const [realSymbols, setRealSymbols] = useState<SeriesDataset[]>([]);
+  const [corrLoading, setCorrLoading] = useState(true);
+
+  useEffect(() => {
+    let cancelled = false;
+    const symbols = ['BTCUSD', 'ETHUSD', 'XAUUSD'];
+    const to = new Date().toISOString().slice(0, 10);
+    const from = new Date(Date.now() - 120 * 86400000).toISOString().slice(0, 10);
+    Promise.all(
+      symbols.map(async (sym) => {
+        try {
+          const res = await fetch(`/api/eodhd/historical?symbol=${sym}&from=${from}&to=${to}`);
+          if (!res.ok) return { sym, closes: new Map<string, number>() };
+          const data = await res.json();
+          const closes = new Map<string, number>();
+          for (const c of data.candles || []) closes.set(c.date, Number(c.close));
+          return { sym, closes };
+        } catch {
+          return { sym, closes: new Map<string, number>() };
+        }
+      })
+    ).then((results) => {
+      if (cancelled) return;
+      const common = [...results[0].closes.keys()]
+        .filter((d) => results.every((r) => r.closes.has(d)))
+        .sort();
+      const datasets: SeriesDataset[] = results.map((r) => {
+        const rets: number[] = [];
+        for (let i = 1; i < common.length; i++) {
+          const prev = r.closes.get(common[i - 1]) as number;
+          const cur = r.closes.get(common[i]) as number;
+          rets.push(prev > 0 ? Number((((cur - prev) / prev) * 100).toFixed(3)) : 0);
+        }
+        return { label: r.sym, values: rets };
+      });
+      setRealSymbols(datasets.filter((d) => d.values.length >= 2));
+      setCorrLoading(false);
+    });
+    return () => { cancelled = true; };
+  }, []);
+
+  const items = scope === 'Symbols' ? realSymbols : [];
 
   const matrix = useMemo(() => {
     return items.map((row) =>
@@ -151,6 +192,11 @@ export function CorrelationMatrix() {
           </div>
         }
       >
+        {(corrLoading || items.length === 0) && (
+          <div className="mb-3 rounded-lg border border-amber-300/40 bg-amber-50 dark:bg-amber-500/10 px-3 py-2 text-xs text-amber-700 dark:text-amber-300">
+            {corrLoading ? 'Loading real daily returns from EODHD…' : scope === 'Symbols' ? 'No real correlation data available yet.' : 'Real multi-timeframe / indicator correlation requires additional data wiring — coming soon. No simulated data.'}
+          </div>
+        )}
         <div className="overflow-x-auto">
           <table className="w-full border-collapse text-xs">
             <thead>
@@ -201,7 +247,7 @@ export function CorrelationMatrix() {
         </div>
 
         <div className="mt-3 flex items-center justify-between text-[11px] text-slate-500 dark:text-slate-400">
-          <span>Pearson correlation computed across 32 rolling observations</span>
+          <span>Pearson correlation on real daily returns (EODHD) · {items.length > 0 ? items[0].values.length : 0} observations</span>
           <div className="flex items-center gap-2">
             <span className="text-red-500 font-mono">-1.00</span>
             <span className="h-2 w-24 rounded-full bg-gradient-to-r from-red-500 via-slate-400 to-emerald-500" />
@@ -223,7 +269,7 @@ export function CorrelationMatrix() {
         }
         description={
           selectedPair && scatterGeometry
-            ? `Pearson r = ${selectedPair.r.toFixed(2)} · R² = ${scatterGeometry.r2.toFixed(2)} (32 samples)`
+            ? `Pearson r = ${selectedPair.r.toFixed(2)} · R² = ${scatterGeometry.r2.toFixed(2)} (${selectedPair.x.values.length} samples)`
             : undefined
         }
       >

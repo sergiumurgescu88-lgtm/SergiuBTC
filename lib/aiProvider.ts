@@ -74,7 +74,7 @@ export async function generateAICompletion(
       headers: {
         'Content-Type': 'application/json',
         Authorization: `Bearer ${apiKey}`,
-        'HTTP-Referer': process.env['APP_URL'] || 'https://aurumdesk.app',
+        'HTTP-Referer': process.env['APP_URL'] || 'https://sergiubtc.app',
         'X-Title': 'PropPayouts BTC',
       },
       body: JSON.stringify({

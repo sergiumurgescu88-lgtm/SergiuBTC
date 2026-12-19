@@ -12,25 +12,9 @@ type SideFilter = 'all' | 'buy' | 'sell';
 
 const MIN_QTY_OPTIONS = [0, 0.5, 1.0, 2.5] as const;
 
-function createSeedTrades(basePrice: number): Trade[] {
-  const now = Date.now();
-  const list: Trade[] = [];
-  for (let i = 18; i >= 1; i--) {
-    const seed = Math.abs(Math.sin(i * 4.7));
-    const side: 'buy' | 'sell' = seed > 0.46 ? 'buy' : 'sell';
-    const qty = Number((0.15 + ((i * 37) % 28) * 0.11).toFixed(2));
-    const price = Number(
-      (basePrice + (side === 'buy' ? 0.12 : -0.12) + (seed - 0.5) * 0.6).toFixed(2)
-    );
-    list.push({
-      id: `seed-${i}`,
-      price,
-      quantity: qty,
-      side,
-      timestamp: now - i * 1400,
-    });
-  }
-  return list;
+function createSeedTrades(_basePrice: number): Trade[] {
+  // Tape real indisponibil (necesită cTrader deal feed). Nu generăm trade-uri sintetice.
+  return [];
 }
 
 export function OrderFlow() {
@@ -72,7 +56,7 @@ export function OrderFlow() {
       timestamp: quote.timestamp || Date.now(),
     };
 
-    setTrades((prev) => [...prev.slice(-99), nextTrade]);
+    // Tape real indisponibil (cTrader deal feed neconfigurat) — nu append-uim trade-uri sintetice.
   }, [quote.mid, quote.bid, quote.ask, quote.timestamp]);
 
   const filteredTrades = useMemo(
@@ -132,6 +116,11 @@ export function OrderFlow() {
         </span>
       }
     >
+      {filteredTrades.length === 0 && (
+        <div className="mt-3 rounded-lg border border-amber-300/40 bg-amber-50 dark:bg-amber-500/10 px-3 py-2 text-xs text-amber-700 dark:text-amber-300">
+          No real trade tape — requires cTrader deal feed (not configured). No simulated trades.
+        </div>
+      )}
       {/* Filters Toolbar */}
       <div className="flex flex-wrap items-center justify-between gap-2 pb-3 border-b border-slate-200 dark:border-[#1E2430]">
         <div className="flex items-center gap-1 rounded-lg bg-slate-100 dark:bg-[#121212] p-0.5 border border-slate-200 dark:border-[#2a2a2a]">
@@ -213,7 +202,7 @@ export function OrderFlow() {
         ) : (
           filteredTrades.map((trade) => {
             const isBuy = trade.side === 'buy';
-            const notional = trade.price * trade.quantity * 100;
+            const notional = trade.price * trade.quantity * 1;
             const timeLabel = new Date(trade.timestamp).toLocaleTimeString([], {
               hour: '2-digit',
               minute: '2-digit',

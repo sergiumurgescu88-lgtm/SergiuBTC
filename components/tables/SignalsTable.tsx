@@ -1,6 +1,6 @@
 'use client';
 
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { format } from 'date-fns';
 import { BellPlus, Check, Copy, LineChart } from 'lucide-react';
 import { Card } from '@/components/ui/Card';
@@ -34,88 +34,7 @@ export interface SignalTableRow {
   resultPnl?: number;
 }
 
-const INITIAL_SIGNALS: SignalTableRow[] = [
-  {
-    id: 'SIG-2041',
-    timestamp: '2026-12-10T11:15:00Z',
-    symbol: 'BTCUSD',
-    direction: 'BUY',
-    entryPrice: 96120.0,
-    stopLoss: 94620.0,
-    takeProfit1: 97400.0,
-    takeProfit2: 98800.0,
-    takeProfit3: 100200.0,
-    confidence: 88,
-    status: 'Active',
-  },
-  {
-    id: 'SIG-2038',
-    timestamp: '2026-12-10T09:05:00Z',
-    symbol: 'BTCUSD',
-    direction: 'BUY',
-    entryPrice: 95400.0,
-    stopLoss: 93900.0,
-    takeProfit1: 96800.0,
-    takeProfit2: 98100.0,
-    takeProfit3: 99500.0,
-    confidence: 84,
-    status: 'Hit TP1',
-  },
-  {
-    id: 'SIG-2034',
-    timestamp: '2026-12-09T16:20:00Z',
-    symbol: 'BTCUSD',
-    direction: 'BUY',
-    entryPrice: 94200.0,
-    stopLoss: 92800.0,
-    takeProfit1: 95600.0,
-    takeProfit2: 96900.0,
-    takeProfit3: 98200.0,
-    confidence: 91,
-    status: 'Hit TP2',
-    resultPnl: 1760.0,
-  },
-  {
-    id: 'SIG-2030',
-    timestamp: '2026-12-09T10:40:00Z',
-    symbol: 'BTCUSD',
-    direction: 'SELL',
-    entryPrice: 95800.0,
-    stopLoss: 97100.0,
-    takeProfit1: 94400.0,
-    takeProfit2: 93200.0,
-    takeProfit3: 91800.0,
-    confidence: 73,
-    status: 'Closed',
-    resultPnl: -350.0,
-  },
-  {
-    id: 'SIG-2026',
-    timestamp: '2026-12-08T14:10:00Z',
-    symbol: 'ETHUSD',
-    direction: 'BUY',
-    entryPrice: 3380.0,
-    stopLoss: 3260.0,
-    takeProfit1: 3480.0,
-    takeProfit2: 3580.0,
-    takeProfit3: 3720.0,
-    confidence: 77,
-    status: 'Pending',
-  },
-  {
-    id: 'SIG-2021',
-    timestamp: '2026-12-08T08:00:00Z',
-    symbol: 'BTCUSD',
-    direction: 'SELL',
-    entryPrice: 95150.0,
-    stopLoss: 96500.0,
-    takeProfit1: 93800.0,
-    takeProfit2: 92500.0,
-    takeProfit3: 91200.0,
-    confidence: 68,
-    status: 'Expired',
-  },
-];
+const INITIAL_SIGNALS: SignalTableRow[] = []; // MOCK ELIMINAT
 
 export function SignalsTable() {
   const [copiedId, setCopiedId] = useState<string | null>(null);
@@ -127,8 +46,43 @@ export function SignalsTable() {
 
   const addNotification = useTradingStore((s) => s.markAllNotificationsRead);
 
+  const [liveSignals, setLiveSignals] = useState<SignalTableRow[]>([]);
+
+  useEffect(() => {
+    let cancelled = false;
+    const loadSignals = async () => {
+      try {
+        const res = await fetch('/api/signals');
+        if (!res.ok) return;
+        const payload = await res.json();
+        if (cancelled || !Array.isArray(payload)) return;
+        setLiveSignals(
+          payload.map((s: any) => ({
+            id: s.id,
+            timestamp: s.timestamp,
+            symbol: s.symbol,
+            direction: String(s.direction).toUpperCase() as SignalTableRow['direction'],
+            entryPrice: s.entryPrice,
+            stopLoss: s.stopLoss,
+            takeProfit1: s.takeProfit1,
+            takeProfit2: s.takeProfit2,
+            takeProfit3: s.takeProfit3,
+            confidence: s.confidence,
+            status: (s.displayStatus ?? 'Active') as SignalTableRow['status'],
+            resultPnl: s.resultPnl,
+          }))
+        );
+      } catch {
+        /* API indisponibil -> tabel gol, fara mock */
+      }
+    };
+    loadSignals();
+    const timer = setInterval(loadSignals, 30000);
+    return () => { cancelled = true; clearInterval(timer); };
+  }, []);
+
   const table = useDataTable<SignalTableRow>({
-    data: INITIAL_SIGNALS,
+    data: liveSignals, // DATE REALE din /api/signals
     initialSortKey: 'timestamp',
     initialSortDirection: 'desc',
     filterPredicate: (row, filters) => {

@@ -42,7 +42,7 @@ const copyTradeSchema = z.object({
 
 export type CopyTradeSettingsValues = z.infer<typeof copyTradeSchema>;
 
-const STORAGE_KEY = 'aurumdesk_copy_trade_settings';
+const STORAGE_KEY = 'sergiubtc_copy_trade_settings';
 
 const DEFAULT_SETTINGS: CopyTradeSettingsValues = {
   autoCopy: true,

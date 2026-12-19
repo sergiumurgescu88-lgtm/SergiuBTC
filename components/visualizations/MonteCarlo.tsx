@@ -40,6 +40,7 @@ const SIM_COUNT = 1_000;
 
 export function MonteCarlo() {
   const theme = useTradingStore((s) => s.theme);
+  const accountEquity = useTradingStore((s) => s.accountBaseBalance);
   const isDark = theme === 'dark';
 
   const [winRatePct, setWinRatePct] = useState(56);
@@ -54,8 +55,8 @@ export function MonteCarlo() {
     const winProb = Math.min(0.95, Math.max(0.05, winRatePct / 100));
     const riskFrac = Math.min(0.05, Math.max(0.001, riskPerTradePct / 100));
     const steps = Math.min(200, Math.max(10, Math.round(numTrades)));
-    const targetEquity = STARTING_EQUITY * (1 + targetPct / 100);
-    const maxDrawdownFloor = STARTING_EQUITY * 0.9; // 10% FTMO max loss
+    const targetEquity = accountEquity * (1 + targetPct / 100);
+    const maxDrawdownFloor = accountEquity * 0.9; // 10% max loss
 
     // Deterministic PRNG seeded by nonce + inputs so re-run updates smoothly
     let s =
@@ -72,14 +73,14 @@ export function MonteCarlo() {
       { length: steps + 1 },
       () => new Float64Array(SIM_COUNT)
     );
-    matrix[0].fill(STARTING_EQUITY);
+    matrix[0].fill(accountEquity);
 
     let targetHitCount = 0;
     let breachCount = 0;
     const finals = new Float64Array(SIM_COUNT);
 
     for (let sim = 0; sim < SIM_COUNT; sim++) {
-      let eq = STARTING_EQUITY;
+      let eq = accountEquity;
       let hitTarget = false;
       let breached = false;
 
@@ -136,7 +137,7 @@ export function MonteCarlo() {
       return {
         label: idx === bucketEdges.length - 1 ? `$${kFloor}k+` : `$${kFloor}k`,
         count,
-        profitable: kFloor >= 100,
+        profitable: kFloor * 1000 >= accountEquity,
       };
     });
 
@@ -158,6 +159,7 @@ export function MonteCarlo() {
     numTrades,
     targetPct,
     seedNonce,
+    accountEquity,
   ]);
 
   const gridColor = isDark ? 'rgba(255,255,255,0.06)' : 'rgba(15,23,42,0.08)';
@@ -166,7 +168,7 @@ export function MonteCarlo() {
   return (
     <Card
       title="Monte Carlo Risk Engine (1,000 Simulations)"
-      subtitle="Projected equity cones (50% / 90% / 95% confidence bands) and FTMO target hit probability"
+      subtitle="Projected equity cones (50% / 90% / 95% confidence bands) and G4 Crypto target hit probability"
       action={
         <Button
           variant="secondary"

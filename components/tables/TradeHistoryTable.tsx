@@ -75,11 +75,8 @@ export function TradeHistoryTable() {
         pnl,
         duration: computeDuration(item.openedAt, item.closedAt),
         status,
-        strategyId: STRATEGIES[idx % STRATEGIES.length],
-        notes:
-          status === 'Win'
-            ? 'Target hit cleanly on NY overlap impulse'
-            : 'Stopped at invalidation level',
+        strategyId: '—', // nu inventăm strategia
+        notes: '', // nu inventăm notițe
         closedAt: item.closedAt ?? item.openedAt,
       };
     });

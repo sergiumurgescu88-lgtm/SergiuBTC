@@ -60,30 +60,10 @@ const PAIR_META: Record<
   },
 };
 
-function generateScatterData(preset: PairPreset, totalDays = 180): ScatterPoint[] {
-  const meta = PAIR_META[preset];
-  const now = new Date('2026-12-10T00:00:00Z');
-  const sessions = ['London', 'New York', 'Asia'];
-
-  const pts: ScatterPoint[] = [];
-  for (let i = 0; i < totalDays; i++) {
-    const d = new Date(now.getTime() - (totalDays - 1 - i) * 86400 * 1000);
-    const seedA = Math.sin(i * 12.9898 + preset.length * 7.1) * 43758.5453;
-    const rA = seedA - Math.floor(seedA);
-    const seedB = Math.cos(i * 78.233 + preset.charCodeAt(4)) * 29431.11;
-    const rB = seedB - Math.floor(seedB);
-
-    const x = Number(((rA - 0.5) * 3.4).toFixed(2));
-    const y = Number((x * meta.slopeBias + (rB - 0.5) * 2.2 * meta.noise).toFixed(2));
-
-    pts.push({
-      date: d.toISOString().slice(0, 10),
-      x,
-      y,
-      session: sessions[i % sessions.length],
-    });
-  }
-  return pts;
+function generateScatterData(_preset: PairPreset, _totalDays = 180): ScatterPoint[] {
+  // Date reale cross-asset indisponibile (necesită istoric multi-symbol real).
+  // Nu generăm puncte sintetice — stare onestă: gol + mesaj. Corelații reale în CorrelationMatrix.
+  return [];
 }
 
 export function CorrelationScatter() {
@@ -169,6 +149,11 @@ export function CorrelationScatter() {
         </div>
       }
     >
+      {filteredPoints.length === 0 && (
+        <div className="mb-3 rounded-lg border border-amber-300/40 bg-amber-50 dark:bg-amber-500/10 px-3 py-2 text-xs text-amber-700 dark:text-amber-300">
+          No real cross-asset scatter data yet — requires real multi-symbol history. No simulated data. Real correlations are in the Correlation Matrix above.
+        </div>
+      )}
       {/* Date Range Filters & Coefficient Readout */}
       <div className="mb-4 flex flex-wrap items-center justify-between gap-3 text-xs">
         <div className="flex flex-wrap items-center gap-2">

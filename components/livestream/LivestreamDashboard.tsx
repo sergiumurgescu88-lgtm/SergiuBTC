@@ -393,7 +393,7 @@ export function LivestreamDashboard() {
       const top = window.screenY + (window.outerHeight - h) / 2;
       window.open(
         data.url,
-        'aurumdesk_youtube_oauth',
+        'sergiubtc_youtube_oauth',
         `width=${w},height=${h},left=${left},top=${top},resizable=yes,scrollbars=yes`
       );
     } catch {
@@ -671,7 +671,7 @@ export function LivestreamDashboard() {
         };
         reader.readAsDataURL(blob);
 
-        const fname = `aurumdesk-xauusd-${Date.now()}.webm`;
+        const fname = `sergiubtc-xauusd-${Date.now()}.webm`;
         fetch('/api/livestream/recording', {
           method: 'POST',
           headers: {
@@ -1870,7 +1870,7 @@ export function LivestreamDashboard() {
                     href={recordedBlobUrl}
                     download={
                       state.recording.localFileName ||
-                      'aurumdesk-xauusd-session.webm'
+                      'sergiubtc-xauusd-session.webm'
                     }
                     className="inline-flex items-center gap-1.5 rounded-lg border border-emerald-500/40 bg-emerald-500/10 px-3 py-1.5 font-semibold text-emerald-500"
                   >

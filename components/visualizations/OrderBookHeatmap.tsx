@@ -35,13 +35,13 @@ export function OrderBookHeatmap() {
       const askPrice = Number((quote.ask + step).toFixed(2));
 
       // Deterministic pseudo-random liquidity pools clustered around round levels
-      const bidSeed = Math.abs(Math.sin(bidPrice * 13.7 + i * 2.1));
-      const askSeed = Math.abs(Math.cos(askPrice * 11.3 + i * 1.9));
+      // FAKE VOLUM ELIMINAT: const bidSeed = 0;
+      // FAKE VOLUM ELIMINAT: const askSeed = 0;
       const roundBoostBid = Math.abs(bidPrice % 5) < 0.4 ? 1.8 : 1.0;
       const roundBoostAsk = Math.abs(askPrice % 5) < 0.4 ? 1.8 : 1.0;
 
-      const bidVol = Math.round((120 + bidSeed * 680) * roundBoostBid);
-      const askVol = Math.round((120 + askSeed * 680) * roundBoostAsk);
+      const bidVol = 0; // Așteaptă date reale de la broker
+      const askVol = 0; // Așteaptă date reale de la broker
 
       rawBids.push({ price: bidPrice, vol: bidVol });
       rawAsks.push({ price: askPrice, vol: askVol });
@@ -102,9 +102,9 @@ export function OrderBookHeatmap() {
       <div className="space-y-3">
         {/* Column Labels */}
         <div className="grid grid-cols-12 text-[11px] font-medium text-slate-500 dark:text-slate-400 px-1">
-          <div className="col-span-5 text-left">Bid Depth (oz) · Click to BUY</div>
+          <div className="col-span-5 text-left">Bid Depth (BTC) · Click to BUY</div>
           <div className="col-span-2 text-center">Spread</div>
-          <div className="col-span-5 text-right">Click to SELL · Ask Depth (oz)</div>
+          <div className="col-span-5 text-right">Click to SELL · Ask Depth (BTC)</div>
         </div>
 
         {/* Depth Ladder */}

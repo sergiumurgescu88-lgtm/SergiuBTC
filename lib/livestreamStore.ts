@@ -63,7 +63,7 @@ import type {
   ViewerAnalyticsPoint,
 } from './livestreamTypes.ts';
 
-const LIVESTREAM_DB_PATH = '/tmp/aurumdesk-livestream-db.json';
+const LIVESTREAM_DB_PATH = '/tmp/sergiubtc-livestream-db.json';
 
 export const DEFAULT_OVERLAY_WIDGETS: OverlayWidgetConfig[] = [
   {

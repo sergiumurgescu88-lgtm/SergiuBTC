@@ -21,7 +21,7 @@ interface SavedTemplate {
   tp3Offset: number;
 }
 
-const TEMPLATE_KEY = 'aurumdesk_rr_templates';
+const TEMPLATE_KEY = 'sergiubtc_rr_templates';
 
 export function RiskRewardVisualizer() {
   const quote = useTradingStore((s) => s.quote);

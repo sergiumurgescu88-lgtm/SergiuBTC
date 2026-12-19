@@ -17,10 +17,10 @@ export const PnLGauge = memo(function PnLGauge() {
   const [mode, setMode] = useState<GaugeMode>('live');
 
   const balance = g4Account?.balance ?? 100_000;
-  const dailyLossLimitUsd = g4Account?.dailyLossLimit ?? balance * 0.05;
+  const dailyLossLimitUsd = g4Account?.dailyLossLimit ?? balance * 0.03;
 
   const liveDailyPnl =
-    (g4Account?.dailyPnL ?? 450) + liveSummary.unrealizedPnl * 0.15;
+    (g4Account?.dailyPnL ?? 0);
 
   const displayedDailyPnl =
     mode === 'warn82'
@@ -175,7 +175,7 @@ export const PnLGauge = memo(function PnLGauge() {
           >
             <AlertTriangle className="h-4 w-4 shrink-0" aria-hidden="true" />
             <span>
-              Daily drawdown reached {limitUtilizationPct.toFixed(0)}% of the 5%
+              Daily drawdown reached {limitUtilizationPct.toFixed(0)}% of the 3%
               limit (80% warning threshold exceeded).
             </span>
           </div>

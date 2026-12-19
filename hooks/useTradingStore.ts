@@ -69,7 +69,7 @@ export const useTradingStore = create<TradingState>()(
   quote: createInitialQuote(),
   positions: [],
   pendingOrders: [],
-  tradeHistory: INITIAL_TRADE_HISTORY,
+  tradeHistory: [], // MOCK ELIMINAT — istoric real gol
   notifications: INITIAL_NOTIFICATIONS,
   accountBaseBalance: 123685.4,
   accountTier: 'Institutional',

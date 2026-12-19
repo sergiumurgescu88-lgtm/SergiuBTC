@@ -135,7 +135,7 @@ export function PlaceOrderModal({
       : Number(
           (
             entryPrice +
-            (side === 'BUY' ? -slRaw * 0.1 : slRaw * 0.1)
+            (side === 'BUY' ? -slRaw * 1 : slRaw * 1)
           ).toFixed(2)
         );
 
@@ -147,7 +147,7 @@ export function PlaceOrderModal({
       : Number(
           (
             entryPrice +
-            (side === 'BUY' ? tpRaw * 0.1 : -tpRaw * 0.1)
+            (side === 'BUY' ? tpRaw * 1 : -tpRaw * 1)
           ).toFixed(2)
         );
 
@@ -155,13 +155,13 @@ export function PlaceOrderModal({
   const tpDistance = tpPrice ? Math.abs(tpPrice - entryPrice) : 0;
 
   const marginRequired = calculateRequiredMargin(entryPrice, quantity, leverage);
-  const riskUsd = Number((slDistance * quantity * 100).toFixed(2));
+  const riskUsd = Number((slDistance * quantity * 1).toFixed(2));
   const riskPct = account.balance > 0 ? (riskUsd / account.balance) * 100 : 0;
-  const potentialProfitUsd = Number((tpDistance * quantity * 100).toFixed(2));
+  const potentialProfitUsd = Number((tpDistance * quantity * 1).toFixed(2));
   const rrRatio = slDistance > 0 ? tpDistance / slDistance : 0;
 
   // Domain validation rules
-  const dailyLossCap = account.balance * 0.05;
+  const dailyLossCap = account.balance * 0.03;
   const exceedsDailyLoss = riskUsd > dailyLossCap;
   const exceedsMargin = marginRequired > account.freeMargin;
   const invalidSlSide =
@@ -396,7 +396,7 @@ export function PlaceOrderModal({
               step="0.01"
               min={0.01}
               max={50}
-              helperText={`Contract exposure: ${(quantity * 100).toFixed(0)} BTC · Free margin: ${formatCurrency(account.freeMargin)}`}
+              helperText={`Contract exposure: ${(quantity * 1).toFixed(2)} BTC · Free margin: ${formatCurrency(account.freeMargin)}`}
             />
             <FormSlider
               name="leverage"

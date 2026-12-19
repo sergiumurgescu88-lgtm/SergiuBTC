@@ -40,7 +40,7 @@ import type {
 import type { SubscriptionTier } from '@/types';
 import type { Timeframe } from '@/types/trading';
 
-const DB_FILE_PATH = path.join('/tmp', 'aurumdesk-chat-db.json');
+const DB_FILE_PATH = path.join('/tmp', 'sergiubtc-chat-db.json');
 const MAX_CONTEXT_MESSAGES = 20;
 const RATE_WINDOW_MS = 60_000;
 
@@ -864,6 +864,7 @@ async function runOpenAICompatibleChat(params: {
         messages,
         tools,
         tool_choice: 'auto',
+        max_tokens: 1024,
       }),
     });
 
@@ -1254,7 +1255,7 @@ export async function sendChatMessage(params: {
       model: process.env['OPENROUTER_MODEL']?.trim() || 'openai/gpt-4o',
       endpoint: 'https://openrouter.ai/api/v1/chat/completions',
       extraHeaders: {
-        'HTTP-Referer': process.env['APP_URL'] || 'https://aurumdesk.app',
+        'HTTP-Referer': process.env['APP_URL'] || 'https://sergiubtc.app',
         'X-Title': 'PropPayouts BTC',
       },
       systemPrompt,

@@ -23,40 +23,7 @@ interface TradeSample {
   returnPct: number;
 }
 
-const SAMPLE_RETURNS: TradeSample[] = [
-  { side: 'BUY', returnPct: 1.8 },
-  { side: 'BUY', returnPct: 2.4 },
-  { side: 'SELL', returnPct: -0.9 },
-  { side: 'BUY', returnPct: 3.1 },
-  { side: 'SELL', returnPct: 1.2 },
-  { side: 'BUY', returnPct: -1.6 },
-  { side: 'BUY', returnPct: 0.8 },
-  { side: 'SELL', returnPct: -2.3 },
-  { side: 'BUY', returnPct: 4.2 },
-  { side: 'BUY', returnPct: 1.5 },
-  { side: 'SELL', returnPct: 2.1 },
-  { side: 'BUY', returnPct: -0.5 },
-  { side: 'BUY', returnPct: 2.6 },
-  { side: 'SELL', returnPct: 0.7 },
-  { side: 'BUY', returnPct: 1.1 },
-  { side: 'SELL', returnPct: -1.2 },
-  { side: 'BUY', returnPct: -3.4 },
-  { side: 'BUY', returnPct: 2.0 },
-  { side: 'SELL', returnPct: 1.6 },
-  { side: 'BUY', returnPct: 0.4 },
-  { side: 'BUY', returnPct: 3.6 },
-  { side: 'SELL', returnPct: -1.8 },
-  { side: 'BUY', returnPct: 1.4 },
-  { side: 'BUY', returnPct: 2.2 },
-  { side: 'SELL', returnPct: 0.9 },
-  { side: 'BUY', returnPct: -0.8 },
-  { side: 'BUY', returnPct: 4.7 },
-  { side: 'SELL', returnPct: -4.1 },
-  { side: 'BUY', returnPct: 1.9 },
-  { side: 'SELL', returnPct: 1.3 },
-  { side: 'BUY', returnPct: 0.6 },
-  { side: 'BUY', returnPct: -1.1 },
-];
+const SAMPLE_RETURNS: TradeSample[] = []; // no real closed trades
 
 const BIN_VALUES = [-5, -4, -3, -2, -1, 0, 1, 2, 3, 4, 5] as const;
 
@@ -280,6 +247,11 @@ export function DistributionChart() {
         </div>
       }
     >
+      {filteredValues.length === 0 && (
+        <div className="mb-3 rounded-lg border border-amber-300/40 bg-amber-50 dark:bg-amber-500/10 px-3 py-2 text-xs text-amber-700 dark:text-amber-300">
+          No closed trades yet — the distribution populates as you trade. No simulated data.
+        </div>
+      )}
       {/* Statistical Moments Overlay Strip */}
       <div className="mb-3 grid grid-cols-3 sm:grid-cols-6 gap-2.5 text-xs font-mono tabular-nums">
         <div className="rounded-lg border border-slate-200 dark:border-[#1E2430] bg-slate-50 dark:bg-[#12161E] p-2">

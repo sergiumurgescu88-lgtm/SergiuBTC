@@ -136,7 +136,7 @@ export function ChatWorkspace() {
     const url = URL.createObjectURL(blob);
     const anchor = document.createElement('a');
     anchor.href = url;
-    anchor.download = `aurumdesk-chat-${activeConversationId || 'session'}.md`;
+    anchor.download = `sergiubtc-chat-${activeConversationId || 'session'}.md`;
     anchor.click();
     URL.revokeObjectURL(url);
   };

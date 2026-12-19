@@ -3,7 +3,7 @@
 import { useMemo, useState } from 'react';
 import { Card } from '@/components/ui/Card';
 import { useTradingStore } from '@/hooks/useTradingStore';
-import { generateHistoricalCandles } from '@/lib/market-engine';
+import { useCandles } from '@/lib/queryClient';
 import { calculateVolumeProfile } from '@/lib/indicators';
 import { formatPrice } from '@/lib/format';
 import { cn } from '@/lib/utils';
@@ -16,10 +16,8 @@ export function VolumeProfile() {
   const [rangeMode, setRangeMode] = useState<ProfileRange>('Visible');
   const [hoveredBucketPrice, setHoveredBucketPrice] = useState<number | null>(null);
 
-  const allCandles = useMemo(
-    () => generateHistoricalCandles(timeframe, 72, quote.mid),
-    [timeframe, quote.mid]
-  );
+  const { data: realCandles, isLoading: candlesLoading } = useCandles('BTCUSD', timeframe, 160);
+  const allCandles = useMemo(() => realCandles ?? [], [realCandles]);
 
   const scopedCandles = useMemo(() => {
     if (rangeMode === 'Session') return allCandles.slice(-28);
@@ -123,6 +121,11 @@ export function VolumeProfile() {
         </div>
       }
     >
+      {(candlesLoading || allCandles.length === 0) && (
+        <div className="mb-3 rounded-lg border border-amber-300/40 bg-amber-50 dark:bg-amber-500/10 px-3 py-2 text-xs text-amber-700 dark:text-amber-300">
+          {candlesLoading ? 'Loading real BTCUSD candles…' : 'No real candle data available yet.'}
+        </div>
+      )}
       {/* Metrics Header */}
       <div className="mb-3 grid grid-cols-2 sm:grid-cols-4 gap-3 text-xs font-mono tabular-nums">
         <div className="rounded-lg border border-slate-200 dark:border-[#1E2430] bg-slate-50 dark:bg-[#12161E] p-2.5">
@@ -146,7 +149,7 @@ export function VolumeProfile() {
         <div className="rounded-lg border border-slate-200 dark:border-[#1E2430] bg-slate-50 dark:bg-[#12161E] p-2.5">
           <div className="font-sans text-[11px] text-slate-500">Scoped Volume</div>
           <div className="font-semibold text-slate-900 dark:text-slate-100">
-            {totalVolume.toLocaleString()} oz
+            {totalVolume.toLocaleString()} BTC
           </div>
         </div>
       </div>
@@ -302,8 +305,8 @@ export function VolumeProfile() {
             Price Node: ${formatPrice(activeBucket.priceLow)} – ${formatPrice(activeBucket.priceHigh)}
           </span>
           <span>
-            Buy {activeBucket.buyVolume.toLocaleString()} oz · Sell{' '}
-            {activeBucket.sellVolume.toLocaleString()} oz
+            Buy {activeBucket.buyVolume.toLocaleString()} BTC · Sell{' '}
+            {activeBucket.sellVolume.toLocaleString()} BTC
           </span>
         </div>
       )}

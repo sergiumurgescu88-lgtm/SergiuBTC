@@ -45,8 +45,8 @@ export function OrderTicket() {
     parsedLots,
     leverage
   );
-  const contractOunces = parsedLots * 100;
-  const pipValue = parsedLots * 10;
+  const contractOunces = parsedLots * 1;
+  const pipValue = parsedLots * 1;
 
   const handleSubmit = (e: FormEvent) => {
     e.preventDefault();
@@ -172,7 +172,7 @@ export function OrderTicket() {
               Volume (Lots)
             </label>
             <span className="font-mono text-[11px] tabular-nums text-slate-500 dark:text-slate-400">
-              {contractOunces.toFixed(0)} BTC
+              {contractOunces.toFixed(2)} BTC
             </span>
           </div>
           <input
@@ -247,7 +247,7 @@ export function OrderTicket() {
             </span>
           </div>
           <div className="flex items-center justify-between text-slate-500 dark:text-slate-400">
-            <span>Value per $0.10 Pip</span>
+            <span>Value per $1 Pip</span>
             <span className="font-mono tabular-nums text-slate-900 dark:text-slate-200">
               {formatCurrency(pipValue)}
             </span>

@@ -31,7 +31,7 @@ export function TraderApplicationView() {
     'Smart Money (BOS/CHoCH)',
   ]);
   const [myfxbookUrl, setMyfxbookUrl] = useState(
-    'https://www.myfxbook.com/members/aurumdesk-verified'
+    'https://www.myfxbook.com/members/sergiubtc-verified'
   );
   const [statementFileName, setStatementFileName] = useState(
     'MT5_BTCUSD_Statement_2026.csv'

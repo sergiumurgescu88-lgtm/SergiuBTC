@@ -210,7 +210,7 @@ export function MainLayout({
                 <div className="h-[440px] rounded-[12px] bg-slate-200 dark:bg-[#1a1a1a] border border-slate-200 dark:border-[#2a2a2a]" />
               </div>
             ) : (
-              <DashboardErrorBoundary>{children}</DashboardErrorBoundary>
+              <DashboardErrorBoundary key={activeRoute}>{children}</DashboardErrorBoundary>
             )}
           </div>
         </main>

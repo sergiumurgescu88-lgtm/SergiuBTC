@@ -96,7 +96,7 @@ export function PerformanceHeatmap() {
   const [year, setYear] = useState<2026 | 2025>(2026);
   const [hoveredCell, setHoveredCell] = useState<DayCell | null>(null);
 
-  const cells = useMemo(() => buildYearCells(year), [year]);
+  const cells = useMemo(() => buildYearCells(year).map((c) => ({ ...c, pnl: null, trades: 0 })), [year]); // zeroed — no real closed trades
 
   const summary = useMemo(() => {
     const active = cells.filter((c) => c.pnl !== null) as Array<
@@ -159,6 +159,11 @@ export function PerformanceHeatmap() {
         </div>
       }
     >
+      {cells.every((c) => c.pnl === null) && (
+        <div className="mb-3 rounded-lg border border-amber-300/40 bg-amber-50 dark:bg-amber-500/10 px-3 py-2 text-xs text-amber-700 dark:text-amber-300">
+          No closed trades yet — the calendar populates as you trade. No simulated data.
+        </div>
+      )}
       {/* Summary Strip */}
       <div className="mb-4 grid grid-cols-2 sm:grid-cols-4 gap-3 text-xs font-mono tabular-nums">
         <div className="rounded-lg border border-slate-200 dark:border-[#1E2430] bg-slate-50 dark:bg-[#12161E] p-2.5">

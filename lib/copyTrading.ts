@@ -69,8 +69,8 @@ const INITIAL_TRADERS: MasterTraderProfile[] = [
     location: 'Zurich, Switzerland',
     verified: true,
     socials: {
-      twitter: 'https://x.com/aurumdesk',
-      youtube: 'https://youtube.com/@aurumdesk',
+      twitter: 'https://x.com/sergiubtc',
+      youtube: 'https://youtube.com/@sergiubtc',
     },
     stats: {
       totalFollowers: 1_284,
@@ -189,8 +189,8 @@ const INITIAL_TRADERS: MasterTraderProfile[] = [
     location: 'Tokyo, Japan',
     verified: true,
     socials: {
-      twitter: 'https://x.com/aurumdesk',
-      youtube: 'https://youtube.com/@aurumdesk',
+      twitter: 'https://x.com/sergiubtc',
+      youtube: 'https://youtube.com/@sergiubtc',
     },
     stats: {
       totalFollowers: 942,
@@ -284,8 +284,8 @@ const INITIAL_TRADERS: MasterTraderProfile[] = [
     location: 'London, United Kingdom',
     verified: true,
     socials: {
-      twitter: 'https://x.com/aurumdesk',
-      youtube: 'https://youtube.com/@aurumdesk',
+      twitter: 'https://x.com/sergiubtc',
+      youtube: 'https://youtube.com/@sergiubtc',
     },
     stats: {
       totalFollowers: 618,
@@ -407,7 +407,7 @@ function getGlobalStore(): GlobalCopyStore {
           location: 'London, UK',
           yearsExperience: 10,
           strategies: ['London Fix Liquidity', 'Macro Yield Spreads'],
-          myfxbookUrl: 'https://www.myfxbook.com/members/aurumdesk-demo',
+          myfxbookUrl: 'https://www.myfxbook.com/members/sergiubtc-demo',
           statementFileName: 'FTMO_200K_Audited_Statement_2026.csv',
           statementSummary: '18 months · +38.4% net return · 3.9% max DD',
           proMonthlyPrice: 49,
@@ -1304,7 +1304,7 @@ export function reviewTraderApplication(input: {
       location: record.location,
       verified: true,
       socials: {
-        twitter: 'https://x.com/aurumdesk',
+        twitter: 'https://x.com/sergiubtc',
       },
       stats: {
         totalFollowers: 1,

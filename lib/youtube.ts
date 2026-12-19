@@ -7,7 +7,7 @@ import type {
 
 const YOUTUBE_API_BASE = 'https://www.googleapis.com/youtube/v3';
 const YOUTUBE_UPLOAD_BASE = 'https://www.googleapis.com/upload/youtube/v3';
-const YOUTUBE_TOKENS_DB = '/tmp/aurumdesk-youtube-tokens.json';
+const YOUTUBE_TOKENS_DB = '/tmp/sergiubtc-youtube-tokens.json';
 
 interface StoredYouTubeCredentials {
   accessToken: string;

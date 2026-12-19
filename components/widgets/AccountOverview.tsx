@@ -58,14 +58,14 @@ export const AccountOverview = memo(function AccountOverview() {
 
   const baseBalance = g4Account?.balance ?? 100_000;
   const overallPnL =
-    (g4Account?.overallPnL ?? 1234) + liveSummary.unrealizedPnl * 0.25;
+    (g4Account?.overallPnL ?? 0);
   const equity = baseBalance + overallPnL;
   const equityChangePct = (overallPnL / baseBalance) * 100;
-  const marginUsed = Math.max(liveSummary.marginUsed, g4Account?.margin ?? 2500);
+  const marginUsed = Math.max(liveSummary.marginUsed, g4Account?.margin ?? 0);
   const freeMargin = Math.max(0, equity - marginUsed);
   const marginRatioPct = Math.min(100, (marginUsed / baseBalance) * 100);
 
-  const dailyPnL = (g4Account?.dailyPnL ?? 450) + liveSummary.unrealizedPnl * 0.15;
+  const dailyPnL = (g4Account?.dailyPnL ?? 0);
   const dailyPnLPct = (dailyPnL / baseBalance) * 100;
 
   const profitTargetUsd = g4Account?.profitTarget ?? baseBalance * 0.06;
@@ -79,7 +79,7 @@ export const AccountOverview = memo(function AccountOverview() {
   const currentDrawdownPct = Number(
     Math.min(
       maxDrawdownPct,
-      Math.max(0.8, overallPnL < 0 ? Math.abs(equityChangePct) : 3.2)
+      (overallPnL < 0 ? Math.abs(equityChangePct) : 0)
     ).toFixed(1)
   );
   const drawdownProgress = Math.min(100, (currentDrawdownPct / maxDrawdownPct) * 100);
@@ -94,7 +94,7 @@ export const AccountOverview = memo(function AccountOverview() {
       ? '#F59E0B'
       : '#EF4444';
 
-  const tradingDays = g4Account?.tradingDays ?? 7;
+  const tradingDays = g4Account?.tradingDays ?? 1;
 
   return (
     <>
@@ -309,18 +309,18 @@ export const AccountOverview = memo(function AccountOverview() {
             <div className="mt-4 space-y-3 text-xs">
               <div className="flex items-center justify-between py-2 border-b border-slate-200 dark:border-[#242424]">
                 <span className="text-slate-500 dark:text-slate-400">
-                  Max Daily Loss Limit (5%)
+                  Max Daily Loss Limit (3%)
                 </span>
                 <span className="font-mono tabular-nums text-slate-900 dark:text-slate-100">
-                  {formatCurrency(g4Account?.dailyLossLimit ?? baseBalance * 0.05)}
+                  {formatCurrency(g4Account?.dailyLossLimit ?? baseBalance * 0.03)}
                 </span>
               </div>
               <div className="flex items-center justify-between py-2 border-b border-slate-200 dark:border-[#242424]">
                 <span className="text-slate-500 dark:text-slate-400">
-                  Max Overall Loss Limit (10%)
+                  Max Overall Loss Limit (9%)
                 </span>
                 <span className="font-mono tabular-nums text-slate-900 dark:text-slate-100">
-                  {formatCurrency(g4Account?.maxLossLimit ?? baseBalance * 0.1)}
+                  {formatCurrency(g4Account?.maxLossLimit ?? baseBalance * 0.09)}
                 </span>
               </div>
               <div className="flex items-center justify-between py-2 border-b border-slate-200 dark:border-[#242424]">

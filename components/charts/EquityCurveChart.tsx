@@ -83,7 +83,7 @@ function buildHistoricalEquitySeries(totalDays = 420, targetEquity = 100000, tar
   return pts;
 }
 
-const DEFAULT_SERIES = buildHistoricalEquitySeries(420, 100000, 100000);
+const DEFAULT_SERIES: DailyEquityPoint[] = []; // istoric real indisponibil — fără zile sintetice
 
 export function EquityCurveChart() {
   const containerRef = useRef<HTMLDivElement | null>(null);
@@ -101,7 +101,9 @@ export function EquityCurveChart() {
         if (res.ok) {
           const snap = await res.json();
           if (snap.connected && snap.equity !== null) {
-            setSeriesData(buildHistoricalEquitySeries(420, snap.equity, snap.balance || snap.equity));
+            const nowSec = Math.floor(Date.now() / 1000);
+            const day = nowSec - (nowSec % 86400);
+            setSeriesData([{ time: day, dateLabel: new Date(day * 1000).toISOString().slice(0, 10), equity: snap.equity, benchmark: snap.equity, dailyPnl: 0, drawdownPct: 0 }]);
             return;
           }
         }
@@ -423,6 +425,11 @@ export function EquityCurveChart() {
         </div>
       )}
 
+      {seriesData.length <= 1 && (
+        <div className="mb-2 rounded-lg border border-amber-300/40 bg-amber-50 dark:bg-amber-500/10 px-3 py-2 text-xs text-amber-700 dark:text-amber-300">
+          Insufficient history — 0 closed trades. Showing current real equity; the curve populates as you trade.
+        </div>
+      )}
       <div ref={containerRef} className="w-full h-[360px]" />
     </Card>
   );

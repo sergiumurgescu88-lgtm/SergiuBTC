@@ -48,7 +48,7 @@ export const RecentSignals = memo(function RecentSignals() {
               )
               .map((fs, idx) => ({
                 ...fs,
-                displayStatus: (idx === 0 ? 'Active' : 'Closed') as SignalStatus,
+                displayStatus: ((fs as any).displayStatus ?? (idx === 0 ? 'Active' : 'Closed')) as SignalStatus,
               })),
           ]
         : EXTRA_SIGNAL_SAMPLES,

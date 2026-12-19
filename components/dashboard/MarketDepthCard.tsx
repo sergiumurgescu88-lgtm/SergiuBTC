@@ -4,11 +4,13 @@ import { useMarketStream } from '@/hooks/useMarketStream';
 import { formatPrice } from '@/lib/format';
 
 export function MarketDepthCard() {
-  const { quote, orderBook } = useMarketStream();
+  const { quote } = useMarketStream();
+  // Order book real indisponibil (cTrader depth feed neconfigurat) — nu afișăm lichiditate sintetică.
+  const orderBook: { asks: any[]; bids: any[] } = { asks: [], bids: [] };
 
   const maxDepth = Math.max(
-    ...orderBook.asks.map((a) => a.totalOz),
-    ...orderBook.bids.map((b) => b.totalOz),
+    ...orderBook.asks.map((a) => a.totalBtc),
+    ...orderBook.bids.map((b) => b.totalBtc),
     1
   );
 
@@ -20,7 +22,7 @@ export function MarketDepthCard() {
             Liquidity Depth
           </h2>
           <p className="text-xs text-slate-500 dark:text-slate-400">
-            Aggregated L2 · Troy Oz
+            Aggregated L2 · BTC
           </p>
         </div>
         <span className="font-mono text-xs tabular-nums text-slate-500 dark:text-slate-400">
@@ -28,16 +30,19 @@ export function MarketDepthCard() {
         </span>
       </div>
 
+      <div className="mt-3 rounded-lg border border-amber-300/40 bg-amber-50 dark:bg-amber-500/10 px-3 py-2 text-xs text-amber-700 dark:text-amber-300">
+        No real L2 order book — requires cTrader depth feed (not configured). No simulated liquidity.
+      </div>
       <div className="mt-3 grid grid-cols-3 text-[11px] text-slate-500 dark:text-slate-400 pb-1.5">
         <span>Price (USD)</span>
-        <span className="text-right">Size (oz)</span>
-        <span className="text-right">Cum. (oz)</span>
+        <span className="text-right">Size (BTC)</span>
+        <span className="text-right">Cum. (BTC)</span>
       </div>
 
       {/* Asks */}
       <div className="space-y-0.5">
         {orderBook.asks.map((level) => {
-          const widthPct = Math.min(100, (level.totalOz / maxDepth) * 100);
+          const widthPct = Math.min(100, (level.totalBtc / maxDepth) * 100);
           return (
             <div
               key={`ask-${level.price}`}
@@ -51,10 +56,10 @@ export function MarketDepthCard() {
                 {formatPrice(level.price)}
               </span>
               <span className="relative text-right text-slate-700 dark:text-slate-300">
-                {level.sizeOz}
+                {level.sizeBtc}
               </span>
               <span className="relative text-right text-slate-500 dark:text-slate-400">
-                {level.totalOz}
+                {level.totalBtc}
               </span>
             </div>
           );
@@ -65,14 +70,14 @@ export function MarketDepthCard() {
       <div className="my-2 flex items-center justify-between px-2 py-1.5 rounded-md bg-slate-50 dark:bg-[#151A22] border border-slate-200 dark:border-[#1E2430] font-mono text-xs tabular-nums">
         <span className="text-slate-500 dark:text-slate-400">Spread</span>
         <span className="font-semibold text-[#D97706] dark:text-[#F7931A]">
-          ${quote.spread.toFixed(2)} ({(quote.spread * 10).toFixed(1)} pips)
+          ${quote.spread.toFixed(2)} ({(quote.spread * 1).toFixed(1)} pips)
         </span>
       </div>
 
       {/* Bids */}
       <div className="space-y-0.5">
         {orderBook.bids.map((level) => {
-          const widthPct = Math.min(100, (level.totalOz / maxDepth) * 100);
+          const widthPct = Math.min(100, (level.totalBtc / maxDepth) * 100);
           return (
             <div
               key={`bid-${level.price}`}
@@ -86,10 +91,10 @@ export function MarketDepthCard() {
                 {formatPrice(level.price)}
               </span>
               <span className="relative text-right text-slate-700 dark:text-slate-300">
-                {level.sizeOz}
+                {level.sizeBtc}
               </span>
               <span className="relative text-right text-slate-500 dark:text-slate-400">
-                {level.totalOz}
+                {level.totalBtc}
               </span>
             </div>
           );
