@@ -2967,6 +2967,639 @@ app.get('/api/macro/events', async (req, res) => {
 
 
 // ─── Qlib ML Proxy Endpoints (port 3007) ───────────────────────────────────
+
+// ═══════════════════════════════════════════════════════════
+
+// ═══════════════════════════════════════════════════════════
+// Backtest Engine: SMC BOS Continuation Strategy
+// ═══════════════════════════════════════════════════════════
+app.post('/api/backtest/run', async (req, res) => {
+  const schema = z.object({
+    symbol: z.string().default('BTCUSD'),
+    timeframe: z.string().default('15m'),
+    startDate: z.string().optional(),
+    endDate: z.string().optional(),
+    capital: z.number().min(1000).max(10000000).default(100000),
+    riskPerTradePct: z.number().min(0.1).max(10).default(1),
+    fastEma: z.number().int().min(2).max(200).default(14),
+    slowEma: z.number().int().min(2).max(500).default(42),
+    stopLossPips: z.number().min(10).max(5000).default(1500),
+    takeProfitPips: z.number().min(10).max(10000).default(3000),
+    maxTrades: z.number().int().min(1).max(500).default(100),
+  }).strict();
+
+  const parsed = schema.safeParse(req.body ?? {});
+  if (!parsed.success) {
+    res.status(400).json({ error: 'Invalid parameters.', details: parsed.error.flatten() });
+    return;
+  }
+
+  const {
+    symbol, timeframe, capital, riskPerTradePct,
+    fastEma, slowEma, stopLossPips, takeProfitPips, maxTrades
+  } = parsed.data;
+
+  try {
+    // Fetch historical candles
+    const candlesRes = await fetch(
+      `http://127.0.0.1:3005/api/market/candles?symbol=${encodeURIComponent(symbol)}&timeframe=${encodeURIComponent(timeframe)}&count=500`
+    );
+    const candlesData = await candlesRes.json();
+    const candles = candlesData.candles || [];
+
+    if (candles.length < slowEma + 10) {
+      res.status(400).json({ error: `Not enough candles. Need ${slowEma + 10}, got ${candles.length}.` });
+      return;
+    }
+
+    // Calculate EMAs
+    const calcEMA = (data: number[], period: number): number[] => {
+      const k = 2 / (period + 1);
+      const ema: number[] = [data[0]];
+      for (let i = 1; i < data.length; i++) {
+        ema.push(data[i] * k + ema[i - 1] * (1 - k));
+      }
+      return ema;
+    };
+
+    const closes = candles.map((c: any) => c.close);
+    const highs = candles.map((c: any) => c.high);
+    const lows = candles.map((c: any) => c.low);
+    const fastEMA = calcEMA(closes, fastEma);
+    const slowEMA = calcEMA(closes, slowEma);
+
+    // SMC BOS Detection: break of previous swing high/low
+    const detectSwings = (data: number[], lookback: number = 5) => {
+      const swingHighs: number[] = [];
+      const swingLows: number[] = [];
+      for (let i = lookback; i < data.length - lookback; i++) {
+        let isHigh = true, isLow = true;
+        for (let j = 1; j <= lookback; j++) {
+          if (data[i] <= data[i - j] || data[i] <= data[i + j]) isHigh = false;
+          if (data[i] >= data[i - j] || data[i] >= data[i + j]) isLow = false;
+        }
+        if (isHigh) swingHighs.push({ index: i, price: data[i] });
+        if (isLow) swingLows.push({ index: i, price: data[i] });
+      }
+      return { swingHighs, swingLows };
+    };
+
+    const { swingHighs, swingLows } = detectSwings(highs, 3);
+
+    // Backtest simulation
+    const trades: any[] = [];
+    let equity = capital;
+    let peak = capital;
+    let maxDD = 0;
+    let position: any = null;
+
+    const pipValue = symbol.includes('BTC') || symbol.includes('ETH') ? 1 : 0.01;
+    const riskAmount = capital * (riskPerTradePct / 100);
+
+    for (let i = slowEma + 5; i < candles.length - 1 && trades.length < maxTrades; i++) {
+      // Close existing position if SL/TP hit
+      if (position) {
+        const currentPrice = closes[i];
+        if (position.side === 'BUY') {
+          if (lows[i] <= position.sl) {
+            const pnl = (position.sl - position.entry) * position.lots / pipValue;
+            equity += pnl;
+            trades.push({ ...position, exit: position.sl, exitIndex: i, pnl, result: 'SL' });
+            position = null;
+          } else if (highs[i] >= position.tp) {
+            const pnl = (position.tp - position.entry) * position.lots / pipValue;
+            equity += pnl;
+            trades.push({ ...position, exit: position.tp, exitIndex: i, pnl, result: 'TP' });
+            position = null;
+          }
+        } else {
+          if (highs[i] >= position.sl) {
+            const pnl = (position.entry - position.sl) * position.lots / pipValue;
+            equity += pnl;
+            trades.push({ ...position, exit: position.sl, exitIndex: i, pnl, result: 'SL' });
+            position = null;
+          } else if (lows[i] <= position.tp) {
+            const pnl = (position.entry - position.tp) * position.lots / pipValue;
+            equity += pnl;
+            trades.push({ ...position, exit: position.tp, exitIndex: i, pnl, result: 'TP' });
+            position = null;
+          }
+        }
+      }
+
+      // Entry signals: EMA crossover + BOS confirmation
+      if (!position && i < candles.length - 2) {
+        const emaBullish = fastEMA[i] > slowEMA[i] && fastEMA[i - 1] <= slowEMA[i - 1];
+        const emaBearish = fastEMA[i] < slowEMA[i] && fastEMA[i - 1] >= slowEMA[i - 1];
+
+        // BOS: price broke above last swing high (bullish) or below last swing low (bearish)
+        const lastSwingHigh = swingHighs.filter(s => s.index < i).pop();
+        const lastSwingLow = swingLows.filter(s => s.index < i).pop();
+        const bosBullish = lastSwingHigh && closes[i] > lastSwingHigh.price;
+        const bosBearish = lastSwingLow && closes[i] < lastSwingLow.price;
+
+        const lots = riskAmount / (stopLossPips * pipValue);
+
+        if (emaBullish && bosBullish) {
+          position = {
+            id: `BT-${String(trades.length + 1).padStart(3, '0')}`,
+            side: 'BUY',
+            entry: closes[i],
+            sl: closes[i] - stopLossPips * pipValue,
+            tp: closes[i] + takeProfitPips * pipValue,
+            lots: Math.round(lots * 100) / 100,
+            entryIndex: i,
+            entryTime: candles[i].timestamp ? new Date(candles[i].timestamp * 1000).toISOString() : `candle-${i}`,
+          };
+        } else if (emaBearish && bosBearish) {
+          position = {
+            id: `BT-${String(trades.length + 1).padStart(3, '0')}`,
+            side: 'SELL',
+            entry: closes[i],
+            sl: closes[i] + stopLossPips * pipValue,
+            tp: closes[i] - takeProfitPips * pipValue,
+            lots: Math.round(lots * 100) / 100,
+            entryIndex: i,
+            entryTime: candles[i].timestamp ? new Date(candles[i].timestamp * 1000).toISOString() : `candle-${i}`,
+          };
+        }
+      }
+
+      // Track drawdown
+      if (equity > peak) peak = equity;
+      const dd = peak - equity;
+      if (dd > maxDD) maxDD = dd;
+    }
+
+    // Force close open position at last candle
+    if (position) {
+      const lastPrice = closes[closes.length - 1];
+      const pnl = position.side === 'BUY'
+        ? (lastPrice - position.entry) * position.lots / pipValue
+        : (position.entry - lastPrice) * position.lots / pipValue;
+      equity += pnl;
+      trades.push({ ...position, exit: lastPrice, exitIndex: candles.length - 1, pnl, result: 'EOB' });
+    }
+
+    // Calculate metrics
+    const wins = trades.filter(t => t.result === 'TP');
+    const losses = trades.filter(t => t.result === 'SL');
+    const winRate = trades.length > 0 ? (wins.length / trades.length * 100) : 0;
+    const avgWin = wins.length > 0 ? wins.reduce((s, t) => s + t.pnl, 0) / wins.length : 0;
+    const avgLoss = losses.length > 0 ? Math.abs(losses.reduce((s, t) => s + t.pnl, 0) / losses.length) : 0;
+    const grossProfit = wins.reduce((s, t) => s + t.pnl, 0);
+    const grossLoss = Math.abs(losses.reduce((s, t) => s + t.pnl, 0));
+    const profitFactor = grossLoss > 0 ? grossProfit / grossLoss : grossProfit > 0 ? 999 : 0;
+    const totalReturn = ((equity - capital) / capital * 100);
+    const sharpe = trades.length > 1 ? (() => {
+      const returns = trades.map(t => t.pnl / capital);
+      const avg = returns.reduce((a, b) => a + b, 0) / returns.length;
+      const std = Math.sqrt(returns.map(r => (r - avg) ** 2).reduce((a, b) => a + b, 0) / returns.length);
+      return std > 0 ? (avg / std) * Math.sqrt(252) : 0;
+    })() : 0;
+
+    res.json({
+      ok: true,
+      symbol,
+      timeframe,
+      candlesProcessed: candles.length,
+      totalTrades: trades.length,
+      wins: wins.length,
+      losses: losses.length,
+      winRate: Number(winRate.toFixed(1)),
+      totalReturn: Number(totalReturn.toFixed(2)),
+      finalEquity: Number(equity.toFixed(2)),
+      profitFactor: Number(profitFactor.toFixed(2)),
+      maxDrawdown: Number((maxDD / capital * 100).toFixed(2)),
+      maxDrawdownUSD: Number(maxDD.toFixed(2)),
+      sharpeRatio: Number(sharpe.toFixed(2)),
+      avgWin: Number(avgWin.toFixed(2)),
+      avgLoss: Number(avgLoss.toFixed(2)),
+      expectancy: trades.length > 0 ? Number((trades.reduce((s, t) => s + t.pnl, 0) / trades.length).toFixed(2)) : 0,
+      trades: trades.slice(0, 50), // limit response size
+    });
+
+  } catch (err: any) {
+    res.status(500).json({ error: 'Backtest failed.', details: err.message });
+  }
+});
+
+
+// ═══════════════════════════════════════════════════════════
+// Hermes AI Trading Chat Endpoint
+// ═══════════════════════════════════════════════════════════
+app.post('/api/ai/trading-chat', async (req, res) => {
+  const schema = z.object({
+    message: z.string().trim().min(1).max(500),
+    symbol: z.string().default('BTCUSD'),
+    timeframe: z.string().default('15m'),
+  }).strict();
+
+  const parsed = schema.safeParse(req.body ?? {});
+  if (!parsed.success) {
+    res.status(400).json({ error: 'Message is required.', details: parsed.error.flatten() });
+    return;
+  }
+
+  const { message, symbol, timeframe } = parsed.data;
+  const msgLower = message.toLowerCase();
+
+  try {
+    // 1. Fetch candles
+    const candlesRes = await fetch(
+      `http://127.0.0.1:3005/api/market/candles?symbol=${encodeURIComponent(symbol)}&timeframe=${encodeURIComponent(timeframe)}&count=100`
+    );
+    const candlesData = await candlesRes.json();
+    const candles = candlesData.candles || [];
+
+    if (candles.length < 50) {
+      res.status(400).json({ error: 'Not enough candle data for analysis.' });
+      return;
+    }
+
+    // 2. Fetch Qlib ML prediction
+    let mlPrediction = null;
+    try {
+      const mlRes = await fetch(`http://127.0.0.1:3007/predict?symbol=${encodeURIComponent(symbol)}`);
+      mlPrediction = await mlRes.json();
+    } catch {}
+
+    // 3. Fetch account status
+    let account = null;
+    try {
+      const accRes = await fetch('http://127.0.0.1:3005/api/ctrader/account');
+      account = await accRes.json();
+    } catch {}
+
+    // 4. Calculate technical indicators
+    const closes = candles.map((c: any) => c.close);
+    const highs = candles.map((c: any) => c.high);
+    const lows = candles.map((c: any) => c.low);
+    const lastPrice = closes[closes.length - 1];
+
+    // SMA
+    const sma = (data: number[], period: number) => {
+      if (data.length < period) return null;
+      return data.slice(-period).reduce((a, b) => a + b, 0) / period;
+    };
+
+    // EMA
+    const ema = (data: number[], period: number) => {
+      const k = 2 / (period + 1);
+      let e = data[0];
+      for (let i = 1; i < data.length; i++) e = data[i] * k + e * (1 - k);
+      return e;
+    };
+
+    // RSI
+    const rsi = (data: number[], period: number = 14) => {
+      if (data.length < period + 1) return null;
+      let gains = 0, losses = 0;
+      for (let i = data.length - period; i < data.length; i++) {
+        const diff = data[i] - data[i - 1];
+        if (diff > 0) gains += diff; else losses -= diff;
+      }
+      const avgGain = gains / period;
+      const avgLoss = losses / period;
+      if (avgLoss === 0) return 100;
+      const rs = avgGain / avgLoss;
+      return 100 - 100 / (1 + rs);
+    };
+
+    // MACD
+    const ema12 = ema(closes, 12);
+    const ema26 = ema(closes, 26);
+    const macdLine = ema12 - ema26;
+    const signalLine = ema12 * 0.8 + ema26 * 0.2; // simplified
+    const macdHistogram = macdLine - signalLine;
+
+    // Bollinger Bands
+    const bbSma = sma(closes, 20);
+    const bbStd = bbSma ? Math.sqrt(
+      closes.slice(-20).reduce((s, v) => s + (v - bbSma) ** 2, 0) / 20
+    ) : 0;
+    const bbUpper = bbSma ? bbSma + 2 * bbStd : null;
+    const bbLower = bbSma ? bbSma - 2 * bbStd : null;
+
+    const sma20 = sma(closes, 20);
+    const ema50 = ema(closes, 50);
+    const rsi14 = rsi(closes, 14);
+
+    // 5. Determine trend
+    const trendBullish = lastPrice > (sma20 ?? 0) && lastPrice > (ema50 ?? 0) && macdLine > signalLine;
+    const trendBearish = lastPrice < (sma20 ?? 0) && lastPrice < (ema50 ?? 0) && macdLine < signalLine;
+    const trend = trendBullish ? 'BULLISH' : trendBearish ? 'BEARISH' : 'NEUTRAL';
+
+    // 6. Support/Resistance (simple: recent swing low/high)
+    const recentLows = lows.slice(-20);
+    const recentHighs = highs.slice(-20);
+    const support1 = Math.min(...recentLows);
+    const resistance1 = Math.max(...recentHighs);
+
+    // 7. Risk Engine check
+    const dailyLossLimit = account?.balance ? account.balance * 0.05 : 500;
+    const maxLossLimit = account?.balance ? account.balance * 0.10 : 1000;
+    const currentDrawdown = account?.balance && account?.equity
+      ? Math.max(0, account.balance - account.equity) : 0;
+    const dailyLossUsed = currentDrawdown;
+    const canTrade = dailyLossUsed < dailyLossLimit * 0.8;
+
+    // 8. Generate response based on user message
+    let response = '';
+    let aiMessage = '';
+    let tradeSuggestion = null;
+
+    if (msgLower.includes('trend') || msgLower.includes('bias') || msgLower.includes('direction')) {
+      response = 'trend';
+      aiMessage = `**${symbol} (${timeframe}) Trend Analysis**
+
+**Current Price:** $${lastPrice.toFixed(2)}
+**Trend Bias:** ${trend}
+
+**Indicators:**
+- SMA20: ${sma20 ? '$' + sma20.toFixed(2) : 'N/A'} → ${lastPrice > (sma20 ?? 0) ? 'Above (Bullish)' : 'Below (Bearish)'}
+- EMA50: ${ema50 ? '$' + ema50.toFixed(2) : 'N/A'} → ${lastPrice > (ema50 ?? 0) ? 'Above (Bullish)' : 'Below (Bearish)'}
+- RSI14: ${rsi14 ? rsi14.toFixed(1) : 'N/A'} → ${rsi14 && rsi14 < 30 ? 'Oversold' : rsi14 && rsi14 > 70 ? 'Overbought' : 'Neutral'}
+- MACD: ${macdLine.toFixed(2)} vs Signal ${signalLine.toFixed(2)} → ${macdLine > signalLine ? 'Bullish Momentum' : 'Bearish Momentum'}
+- Bollinger Bands: ${bbLower ? '$' + bbLower.toFixed(2) : 'N/A'} – ${bbUpper ? '$' + bbUpper.toFixed(2) : 'N/A'}
+
+**Key Levels:**
+- Support 1: $${support1.toFixed(2)}
+- Resistance 1: $${resistance1.toFixed(2)}
+
+${mlPrediction ? `**ML Prediction (Qlib):** ${mlPrediction.direction} (${mlPrediction.confidence} confidence, ${mlPrediction.accuracy}% accuracy OOS)` : ''}
+
+**Verdict:** The ${timeframe} structure is ${trend.toLowerCase()}. ${trendBullish ? 'Price is above key moving averages with positive momentum.' : trendBearish ? 'Price is below key moving averages with negative momentum.' : 'Mixed signals — wait for confirmation.'}`;
+
+    } else if (msgLower.includes('suggest') || msgLower.includes('trade') || msgLower.includes('setup') || msgLower.includes('entry')) {
+      response = 'trade_suggestion';
+
+      if (!canTrade) {
+        aiMessage = `⚠️ **NO TRADE — Risk Engine Block**
+
+Your daily loss usage (${dailyLossUsed.toFixed(2)}) is above 80% of the daily limit (${dailyLossLimit.toFixed(2)}). Hermes will not suggest new entries until the buffer recovers.
+
+**Account Status:**
+- Balance: ${account?.balance ? '$' + account.balance.toFixed(2) : 'N/A'}
+- Equity: ${account?.equity ? '$' + account.equity.toFixed(2) : 'N/A'}
+- Daily Loss Used: ${dailyLossUsed.toFixed(2)} / ${dailyLossLimit.toFixed(2)} (${(dailyLossUsed / dailyLossLimit * 100).toFixed(1)}%)`;
+      } else {
+        const slDistance = lastPrice * 0.015; // 1.5% SL
+        const tpDistance = slDistance * 2.1; // 1:2.1 R:R
+        const direction = trendBullish ? 'BUY' : trendBearish ? 'SELL' : 'NEUTRAL';
+        const sl = direction === 'BUY' ? lastPrice - slDistance : lastPrice + slDistance;
+        const tp = direction === 'BUY' ? lastPrice + tpDistance : lastPrice - tpDistance;
+        const riskPerTrade = (account?.balance ?? 100000) * 0.01;
+        const lots = riskPerTrade / slDistance;
+
+        tradeSuggestion = {
+          direction,
+          entry: lastPrice,
+          stopLoss: sl,
+          takeProfit: tp,
+          rRatio: 2.1,
+          lots: Math.round(lots * 100) / 100,
+          risk: riskPerTrade,
+          confidence: mlPrediction && mlPrediction.direction === (trendBullish ? 'UP' : 'DOWN') ? 78 : 62,
+        };
+
+        aiMessage = `**${symbol} Trade Suggestion (${timeframe})**
+
+**Direction:** ${direction}
+**Entry:** $${lastPrice.toFixed(2)} (market)
+**Stop Loss:** $${sl.toFixed(2)} (${direction === 'BUY' ? '+' : '-'}${slDistance.toFixed(2)})
+**Take Profit:** $${tp.toFixed(2)} (${direction === 'BUY' ? '+' : '-'}${tpDistance.toFixed(2)})
+**R:R:** 1 : 2.1
+**Position Size:** ${tradeSuggestion.lots.toFixed(2)} lots
+**Risk:** ~$${riskPerTrade.toFixed(0)} (1% of balance)
+
+**Rationale:**
+${trendBullish ? '- Price above SMA20 and EMA50 → bullish structure' : trendBearish ? '- Price below SMA20 and EMA50 → bearish structure' : '- Mixed trend — reduced confidence'}
+- RSI14: ${rsi14 ? rsi14.toFixed(1) : 'N/A'} ${rsi14 && rsi14 < 30 ? '(oversold — potential reversal)' : rsi14 && rsi14 > 70 ? '(overbought — caution)' : ''}
+- MACD ${macdLine > signalLine ? 'above' : 'below'} signal → ${macdLine > signalLine ? 'positive' : 'negative'} momentum
+${mlPrediction ? `- ML Prediction: ${mlPrediction.direction} (${mlPrediction.confidence} confidence)` : ''}
+
+**Account Check:**
+- Balance: ${account?.balance ? '$' + account.balance.toFixed(2) : 'N/A'}
+- Daily Loss Limit: $${dailyLossLimit.toFixed(2)} (used: ${dailyLossUsed.toFixed(2)})
+- Max Loss Limit: $${maxLossLimit.toFixed(2)}
+
+**Risks:**
+- Weekend gap risk if holding past Friday close
+- High-impact news can invalidate technical levels
+- SL distance based on 1.5% — adjust for volatility
+
+**Options:**
+1. Take the setup as proposed (1% risk)
+2. Reduce size to 0.5% risk for conservative entry
+3. Wait for confirmation on higher timeframe
+
+*This is analytical insight, not financial advice. Apply your own judgment and FTMO rules.*`;
+      }
+
+    } else if (msgLower.includes('risk') || msgLower.includes('account') || msgLower.includes('balance') || msgLower.includes('ftmo')) {
+      response = 'account_status';
+      aiMessage = `**Account Status & Risk Overview**
+
+**Balance:** ${account?.balance ? '$' + account.balance.toFixed(2) : 'N/A'}
+**Equity:** ${account?.equity ? '$' + account.equity.toFixed(2) : 'N/A'}
+**Unrealized P&L:** ${account?.balance && account?.equity ? '$' + (account.equity - account.balance).toFixed(2) : 'N/A'}
+
+**FTMO Limits:**
+- Daily Loss: $${dailyLossUsed.toFixed(2)} / $${dailyLossLimit.toFixed(2)} (${(dailyLossUsed / dailyLossLimit * 100).toFixed(1)}%)
+- Max Loss: $${currentDrawdown.toFixed(2)} / $${maxLossLimit.toFixed(2)} (${(currentDrawdown / maxLossLimit * 100).toFixed(1)}%)
+- Buffer Remaining: $${(dailyLossLimit - dailyLossUsed).toFixed(2)}
+
+**Risk Assessment:**
+${canTrade ? '✅ You can take new trades — within safe limits.' : '⚠️ Daily loss near limit — avoid new entries.'}
+
+${mlPrediction ? `**ML Outlook:** ${mlPrediction.direction} (${mlPrediction.confidence} confidence, ${mlPrediction.accuracy}% accuracy)` : ''}`;
+
+    } else if (msgLower.includes('level') || msgLower.includes('support') || msgLower.includes('resistance') || msgLower.includes('key')) {
+      response = 'levels';
+      aiMessage = `**Key Levels — ${symbol} (${timeframe})**
+
+**Current Price:** $${lastPrice.toFixed(2)}
+
+**Support Levels:**
+- S1 (recent low): $${support1.toFixed(2)}
+- S2 (Bollinger Lower): ${bbLower ? '$' + bbLower.toFixed(2) : 'N/A'}
+- S3 (psychological): $${(Math.floor(lastPrice / 1000) * 1000).toFixed(2)}
+
+**Resistance Levels:**
+- R1 (recent high): $${resistance1.toFixed(2)}
+- R2 (Bollinger Upper): ${bbUpper ? '$' + bbUpper.toFixed(2) : 'N/A'}
+- R3 (psychological): $${(Math.ceil(lastPrice / 1000) * 1000).toFixed(2)}
+
+**Midpoint (50% range):** $${((support1 + resistance1) / 2).toFixed(2)}
+
+${mlPrediction ? `**ML Bias:** ${mlPrediction.direction} — favors ${mlPrediction.direction === 'UP' ? 'resistance' : 'support'} test` : ''}`;
+
+    } else {
+      response = 'general';
+      aiMessage = `**Hermes AI — ${symbol} Quick Analysis**
+
+**Price:** $${lastPrice.toFixed(2)}
+**Trend:** ${trend}
+**RSI:** ${rsi14 ? rsi14.toFixed(1) : 'N/A'}
+**MACD:** ${macdLine > signalLine ? 'Bullish' : 'Bearish'}
+
+**What I can help with:**
+- "What's the trend?" → Full technical analysis
+- "Suggest a trade" → Entry, SL, TP with risk sizing
+- "Account status" → FTMO limits & risk overview
+- "Key levels" → Support/resistance zones
+- "Risk check" → Can I trade safely?
+
+${mlPrediction ? `**ML Signal:** ${mlPrediction.direction} (${mlPrediction.confidence})` : ''}`;
+    }
+
+    res.json({
+      ok: true,
+      response,
+      aiMessage,
+      tradeSuggestion,
+      indicators: {
+        sma20: sma20 ? Number(sma20.toFixed(2)) : null,
+        ema50: ema50 ? Number(ema50.toFixed(2)) : null,
+        rsi14: rsi14 ? Number(rsi14.toFixed(1)) : null,
+        macd: Number(macdLine.toFixed(2)),
+        macdSignal: Number(signalLine.toFixed(2)),
+        bbUpper: bbUpper ? Number(bbUpper.toFixed(2)) : null,
+        bbLower: bbLower ? Number(bbLower.toFixed(2)) : null,
+        trend,
+        support1: Number(support1.toFixed(2)),
+        resistance1: Number(resistance1.toFixed(2)),
+      },
+      mlPrediction,
+      account: account ? {
+        balance: account.balance,
+        equity: account.equity,
+        dailyLossUsed: Number(dailyLossUsed.toFixed(2)),
+        dailyLossLimit: Number(dailyLossLimit.toFixed(2)),
+        canTrade,
+      } : null,
+      timestamp: new Date().toISOString(),
+    });
+
+  } catch (err: any) {
+    res.status(500).json({ error: 'AI analysis failed.', details: err.message });
+  }
+});
+
+// Monte Carlo Risk Simulator (1,000 simulations)
+// ═══════════════════════════════════════════════════════════
+app.post('/api/risk/monte-carlo', (req, res) => {
+  const schema = z.object({
+    winRate: z.number().min(0).max(100).default(55),
+    avgWinR: z.number().min(0.1).max(20).default(2),
+    avgLossR: z.number().min(0.1).max(20).default(1),
+    riskPerTradePct: z.number().min(0.1).max(10).default(1),
+    numTrades: z.number().int().min(10).max(1000).default(100),
+    accountEquity: z.number().min(1000).max(10000000).default(100000),
+    targetProfitPct: z.number().min(1).max(100).default(10),
+    maxDrawdownPct: z.number().min(1).max(50).default(10),
+    numSimulations: z.number().int().min(100).max(5000).default(1000),
+  }).strict();
+
+  const parsed = schema.safeParse(req.body ?? {});
+  if (!parsed.success) {
+    res.status(400).json({ error: 'Invalid parameters.', details: parsed.error.flatten() });
+    return;
+  }
+
+  const {
+    winRate, avgWinR, avgLossR, riskPerTradePct,
+    numTrades, accountEquity, targetProfitPct,
+    maxDrawdownPct, numSimulations
+  } = parsed.data;
+
+  const winProb = winRate / 100;
+  const riskAmount = accountEquity * (riskPerTradePct / 100);
+  const targetAmount = accountEquity * (targetProfitPct / 100);
+  const maxDrawdownAmount = accountEquity * (maxDrawdownPct / 100);
+
+  // Run Monte Carlo simulations
+  const finalEquities: number[] = [];
+  const maxDrawdowns: number[] = [];
+  const targetHits = { count: 0, rate: 0 };
+  const ddBreaches = { count: 0, rate: 0 };
+  const profitable = { count: 0, rate: 0 };
+
+  for (let sim = 0; sim < numSimulations; sim++) {
+    let equity = accountEquity;
+    let peak = accountEquity;
+    let maxDD = 0;
+    let hitTarget = false;
+
+    for (let trade = 0; trade < numTrades; trade++) {
+      const isWin = Math.random() < winProb;
+      const pnl = isWin
+        ? riskAmount * avgWinR
+        : -riskAmount * avgLossR;
+
+      equity += pnl;
+      if (equity > peak) peak = equity;
+      const dd = peak - equity;
+      if (dd > maxDD) maxDD = dd;
+      if (equity >= accountEquity + targetAmount) hitTarget = true;
+      if (equity <= 0) { equity = 0; break; }
+    }
+
+    finalEquities.push(equity);
+    maxDrawdowns.push(maxDD);
+    if (hitTarget) targetHits.count++;
+    if (maxDD >= maxDrawdownAmount) ddBreaches.count++;
+    if (equity > accountEquity) profitable.count++;
+  }
+
+  // Sort for percentiles
+  finalEquities.sort((a, b) => a - b);
+  maxDrawdowns.sort((a, b) => a - b);
+
+  const median = finalEquities[Math.floor(numSimulations * 0.5)];
+  const p10 = finalEquities[Math.floor(numSimulations * 0.1)];
+  const p90 = finalEquities[Math.floor(numSimulations * 0.9)];
+  const p5 = finalEquities[Math.floor(numSimulations * 0.05)];
+  const p95 = finalEquities[Math.floor(numSimulations * 0.95)];
+  const medianMaxDD = maxDrawdowns[Math.floor(numSimulations * 0.5)];
+  const p95MaxDD = maxDrawdowns[Math.floor(numSimulations * 0.95)];
+
+  // Expectancy per trade
+  const expectancy = (winProb * avgWinR - (1 - winProb) * avgLossR) * riskPerTradePct;
+  const breakevenWR = (avgLossR / (avgWinR + avgLossR)) * 100;
+
+  res.json({
+    ok: true,
+    simulations: numSimulations,
+    trades: numTrades,
+    inputs: { winRate, avgWinR, avgLossR, riskPerTradePct, accountEquity },
+    expectancy: {
+      perTradePct: Number(expectancy.toFixed(3)),
+      perTradeUSD: Number((expectancy / 100 * accountEquity).toFixed(2)),
+      breakevenWR: Number(breakevenWR.toFixed(1)),
+    },
+    percentiles: {
+      p5: Number(p5.toFixed(2)),
+      p10: Number(p10.toFixed(2)),
+      median: Number(median.toFixed(2)),
+      p90: Number(p90.toFixed(2)),
+      p95: Number(p95.toFixed(2)),
+    },
+    probabilities: {
+      targetHit: Number((targetHits.count / numSimulations * 100).toFixed(1)),
+      ddBreach: Number((ddBreaches.count / numSimulations * 100).toFixed(1)),
+      profitable: Number((profitable.count / numSimulations * 100).toFixed(1)),
+    },
+    drawdown: {
+      medianMaxDD: Number(medianMaxDD.toFixed(2)),
+      p95MaxDD: Number(p95MaxDD.toFixed(2)),
+      medianMaxDDPct: Number((medianMaxDD / accountEquity * 100).toFixed(2)),
+    },
+    equityCurve: finalEquities.slice(0, 100), // first 100 for chart
+  });
+});
+
 app.get('/api/qlib/health', async (_req, res) => {
   try {
     const resp = await fetch('http://localhost:3007/health');
