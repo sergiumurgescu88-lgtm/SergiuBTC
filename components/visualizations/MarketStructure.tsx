@@ -3,7 +3,7 @@
 import { useMemo, useRef, useState, type MouseEvent } from 'react';
 import { Card } from '@/components/ui/Card';
 import { useTradingStore } from '@/hooks/useTradingStore';
-import { generateHistoricalCandles } from '@/lib/market-engine';
+import { useCandles } from '@/lib/queryClient';
 import { formatPrice } from '@/lib/format';
 import { cn } from '@/lib/utils';
 
@@ -62,10 +62,8 @@ export function MarketStructure() {
   );
   const [manualItems, setManualItems] = useState<ManualAnnotation[]>([]);
 
-  const candles = useMemo(
-    () => generateHistoricalCandles(timeframe, 84, quote.mid),
-    [timeframe, quote.mid]
-  );
+  const { data: realCandles, isLoading: candlesLoading } = useCandles('BTCUSD', timeframe, 160);
+  const candles = useMemo(() => realCandles ?? [], [realCandles]);
 
   // Smart Money Concepts auto-detection algorithm
   const smc = useMemo(() => {
@@ -230,6 +228,16 @@ export function MarketStructure() {
       liquidityPools,
     };
   }, [candles]);
+
+  if (candlesLoading || candles.length === 0) {
+    return (
+      <Card title="Market Structure (SMC)" subtitle="Smart Money Concepts: BOS, CHoCH, Order Blocks, FVG, Liquidity">
+        <div className="rounded-lg border border-amber-300/40 bg-amber-50 dark:bg-amber-500/10 px-3 py-2 text-xs text-amber-700 dark:text-amber-300">
+          {candlesLoading ? 'Loading real BTCUSD candles…' : 'No real candle data available yet.'}
+        </div>
+      </Card>
+    );
+  }
 
   const svgWidth = 760;
   const svgHeight = 330;

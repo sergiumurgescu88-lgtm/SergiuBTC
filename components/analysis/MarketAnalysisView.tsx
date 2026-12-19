@@ -475,7 +475,7 @@ export function MarketAnalysisView() {
               AI Market Analysis &amp; SMC Pattern Scanner
             </h1>
             <p className="text-xs text-slate-500 dark:text-slate-400">
-              OpenRouter institutional analysis, structural zones (BOS / CHoCH / FVG / OB), and FTMO trade setups
+              OpenRouter institutional analysis, structural zones (BOS / CHoCH / FVG / OB), and G4 trade setups
             </p>
           </div>
 
@@ -591,7 +591,7 @@ export function MarketAnalysisView() {
             ) : (
               <Play className="h-3.5 w-3.5" />
             )}
-            <span>{loadingTrade ? 'Sizing…' : 'Suggest FTMO Trade'}</span>
+            <span>{loadingTrade ? 'Sizing…' : 'Suggest G4 Trade'}</span>
           </button>
         </div>
 
@@ -677,7 +677,7 @@ export function MarketAnalysisView() {
         />
       </section>
 
-      {/* AI Commentary + Key Levels + FTMO Trade Suggestion */}
+      {/* AI Commentary + Key Levels + G4 Trade Suggestion */}
       <div className="grid grid-cols-1 xl:grid-cols-12 gap-6">
         <div className="xl:col-span-7 space-y-6">
           <section className="rounded-xl border border-slate-200 dark:border-[#1E2430] bg-white dark:bg-[#101318] p-4 space-y-3">
@@ -773,7 +773,7 @@ export function MarketAnalysisView() {
           </section>
         </div>
 
-        {/* Right Column: Key Price Levels + FTMO Trade Suggestion Engine */}
+        {/* Right Column: Key Price Levels + G4 Trade Suggestion Engine */}
         <div className="xl:col-span-5 space-y-6">
           <section className="rounded-xl border border-slate-200 dark:border-[#1E2430] bg-white dark:bg-[#101318] p-4 space-y-3">
             <h2 className="text-sm font-semibold text-slate-900 dark:text-slate-100 flex items-center gap-2">
@@ -880,7 +880,7 @@ export function MarketAnalysisView() {
                 </div>
 
                 <ul className="space-y-1 pt-1 text-[11px] text-slate-500 dark:text-slate-400">
-                  {tradeSuggestion.ftmoNotes.map((note, idx) => (
+                  {tradeSuggestion.g4Notes.map((note, idx) => (
                     <li key={idx}>• {note}</li>
                   ))}
                   {tradeSuggestion.newsWarning && (
@@ -901,7 +901,7 @@ export function MarketAnalysisView() {
               </div>
             ) : (
               <div className="py-6 text-xs text-slate-500 dark:text-slate-400">
-                Click <strong className="text-slate-700 dark:text-slate-200">Suggest FTMO Trade</strong> to generate a sized setup with min 1:2 R:R, max 1% risk, TP1/TP2/TP3 targets, and high-impact macro event filtering.
+                Click <strong className="text-slate-700 dark:text-slate-200">Suggest G4 Trade</strong> to generate a sized setup with min 1:2 R:R, max 1% risk, TP1/TP2/TP3 targets, and high-impact macro event filtering.
               </div>
             )}
           </section>

@@ -110,7 +110,7 @@ export function RiskAnalysisView() {
               Quantitative Risk &amp; Monte Carlo Simulator (1,000 Trades)
             </h1>
             <p className="text-xs text-slate-500 dark:text-slate-400">
-              Validate exact dollar risk, breakeven win rate, FTMO drawdown breach odds, and 1,000-path equity distribution
+              Validate exact dollar risk, breakeven win rate, G4 drawdown breach odds, and 1,000-path equity distribution
             </p>
           </div>
           <button
@@ -234,7 +234,7 @@ export function RiskAnalysisView() {
             )}
             <span>
               {sim.riskPct <= 1.0
-                ? 'FTMO Per-Trade Discipline Compliant (≤ 1.00% risk)'
+                ? 'G4 Per-Trade Discipline Compliant (≤ 1.00% risk)'
                 : `Elevated Risk (${sim.riskPct}% > 1.00% target). Consider scaling lot size down.`}
             </span>
           </div>

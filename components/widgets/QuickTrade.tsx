@@ -206,7 +206,7 @@ export const QuickTrade = memo(function QuickTrade() {
                 Quantity (Lots)
               </span>
               <span className="font-mono text-[11px] tabular-nums text-slate-500 dark:text-slate-400">
-                {(lots * 100).toFixed(0)} BTC
+                {(lots * 1).toFixed(2)} BTC
               </span>
             </div>
             <div className="flex items-center gap-2">

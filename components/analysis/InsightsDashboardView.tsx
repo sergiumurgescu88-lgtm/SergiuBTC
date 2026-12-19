@@ -314,7 +314,7 @@ export function InsightsDashboardView() {
               {activeBrief.opportunities.length > 0 && (
                 <section className="rounded-xl border border-slate-200 dark:border-[#1E2430] bg-white dark:bg-[#101318] p-4 space-y-3">
                   <h2 className="text-sm font-semibold text-slate-900 dark:text-slate-100">
-                    AI FTMO Trading Opportunities
+                    AI G4 Trading Opportunities
                   </h2>
                   <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
                     {activeBrief.opportunities.map((op) => (

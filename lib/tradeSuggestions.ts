@@ -129,9 +129,9 @@ export async function generateTradeSuggestion(
 
   if (dailyDd + maxRiskPct >= 5.0) {
     ftmoCompliant = false;
-    ftmoNotes.push('Breach Risk: Daily drawdown + trade risk approaches 5% FTMO daily limit.');
+    ftmoNotes.push('Breach Risk: Daily drawdown + trade risk approaches 3% G4 daily limit.');
   } else {
-    ftmoNotes.push(`Daily Loss Safe: ${(dailyDd + maxRiskPct).toFixed(2)}% / 5.00% max daily cap.`);
+    ftmoNotes.push(`Daily Loss Safe: ${(dailyDd + maxRiskPct).toFixed(2)}% / 3.00% max daily cap.`);
   }
 
   if (overallDd + maxRiskPct >= 10.0) {

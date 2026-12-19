@@ -539,7 +539,7 @@ export function triggerStreamAlert(input: {
     defaultTitle = 'Daily Profit Target Reached';
     defaultMsg = `Sergiu Murgescu Desk hit +$${(
       input.pnl ?? desk.dailyTarget
-    ).toFixed(2)} daily FTMO goal!`;
+    ).toFixed(2)} daily G4 goal!`;
   } else if (input.kind === 'subscriber') {
     const name = input.subscriberName || 'Alexandru M.';
     defaultTitle = 'New YouTube Subscriber';

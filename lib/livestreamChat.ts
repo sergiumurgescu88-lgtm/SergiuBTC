@@ -119,7 +119,7 @@ export function handleBotCommand(
   switch (command) {
     case '!rules':
     case '!ftmo':
-      return 'Sergiu Murgescu FTMO Rules: Max risk 1.0% per trade, Max daily loss 5% ($5,000), Max overall DD 10%, Min 1:2 R:R, no holding high-impact CPI/FOMC spikes without protection.';
+      return 'Sergiu Murgescu G4 Crypto Rules: Max risk 1.0% per trade, Max daily loss 3% ($3,034), Max overall DD 9%, Min 1:2 R:R, no holding high-impact CPI/FOMC spikes without protection.';
     case '!symbol':
     case '!pair':
       return `Primary instrument: ${desk.symbol} (Bitcoin) · Bid $${desk.bid.toFixed(
@@ -268,7 +268,7 @@ export async function generateQaSuggestedAnswer(
         2
       )} and buy-side liquidity at $${resistance.toFixed(
         2
-      )}. Always cap risk at 1% per FTMO rules.`,
+      )}. Always cap risk at 1% per G4 rules.`,
       supportingData: {
         symbol: desk.symbol,
         spotMid: desk.mid,

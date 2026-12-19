@@ -23,6 +23,7 @@ import {
   calculateSMA,
 } from '@/lib/indicators';
 import { calculatePositionPnl } from '@/lib/format';
+import { ctraderManager } from './ctrader';
 import type {
   ChatAttachment,
   ChatConversation,
@@ -346,15 +347,9 @@ function normalizeTimeframe(tf?: string): Timeframe {
 
 function buildFallbackContext(): TradingContextSnapshot {
   const quote = createInitialQuote();
-  const unrealized = INITIAL_POSITIONS.reduce(
-    (sum, p) =>
-      sum +
-      calculatePositionPnl(p.side, p.entryPrice, p.currentPrice, p.volumeLots) +
-      p.swap +
-      p.commission,
-    0
-  );
-  const balance = 123685.4;
+  const snap = ctraderManager.getAccountSnapshot();
+  const balance = snap.balance ?? 0;
+  const unrealized = Number((snap.equity !== null ? snap.equity - balance : 0).toFixed(2));
   return {
     symbol: 'BTCUSD',
     timeframe: '15m',
@@ -369,15 +364,15 @@ function buildFallbackContext(): TradingContextSnapshot {
     account: {
       balance,
       equity: Number((balance + unrealized).toFixed(2)),
-      marginUsed: 7280,
-      freeMargin: Number((balance + unrealized - 7280).toFixed(2)),
-      marginLevel: 1714,
-      leverage: 100,
-      tier: 'Institutional',
-      unrealizedPnl: Number(unrealized.toFixed(2)),
+      marginUsed: snap.margin,
+      freeMargin: snap.freeMargin,
+      marginLevel: snap.marginLevel,
+      leverage: snap.leverage || 1,
+      tier: 'G4 Crypto',
+      unrealizedPnl: unrealized,
     },
-    openPositions: INITIAL_POSITIONS.map((p) => ({
-      id: p.id,
+    openPositions: snap.positions.map((p) => ({
+      id: String(p.id),
       symbol: p.symbol,
       side: p.side,
       volumeLots: p.volumeLots,
@@ -385,24 +380,9 @@ function buildFallbackContext(): TradingContextSnapshot {
       currentPrice: p.currentPrice,
       stopLoss: p.stopLoss,
       takeProfit: p.takeProfit,
-      pnl: Number(
-        (
-          calculatePositionPnl(p.side, p.entryPrice, p.currentPrice, p.volumeLots) +
-          p.swap +
-          p.commission
-        ).toFixed(2)
-      ),
+      pnl: Number((p.unrealizedPnl ?? 0).toFixed(2)),
     })),
-    recentTrades: INITIAL_TRADE_HISTORY.map((t) => ({
-      id: t.id,
-      symbol: t.symbol,
-      side: t.side,
-      volumeLots: t.volumeLots,
-      entryPrice: t.entryPrice,
-      closedPrice: t.currentPrice,
-      realizedPnl: t.realizedPnl ?? 0,
-      closedAt: t.closedAt,
-    })),
+    recentTrades: [], // Nu există sursă reală de trade-uri închise în cTrader snapshot.
   };
 }
 
@@ -482,18 +462,18 @@ function executeAccountStatusTool(
   acc: ToolExecutionAccumulator
 ) {
   acc.toolsUsed.add('getAccountStatus()');
-  const dailyLossCap = Number((ctx.account.balance * 0.05).toFixed(2));
-  const maxDrawdownCap = Number((ctx.account.balance * 0.1).toFixed(2));
+  const dailyLossCap = Number((ctx.account.balance * 0.03).toFixed(2));
+  const maxDrawdownCap = Number((ctx.account.balance * 0.09).toFixed(2));
 
   acc.citations.push({
-    title: 'FTMO Account Telemetry',
+    title: 'G4 Crypto Account Telemetry',
     detail: `Equity $${ctx.account.equity.toLocaleString('en-US', { minimumFractionDigits: 2 })} · ${ctx.openPositions.length} open positions`,
     kind: 'account',
   });
 
   return {
     account: ctx.account,
-    ftmoLimits: {
+    g4Limits: {
       dailyLossLimitUsd: dailyLossCap,
       maxTotalDrawdownUsd: maxDrawdownCap,
       recommendedMaxRiskPerTradeUsd: Number((ctx.account.balance * 0.01).toFixed(2)),
